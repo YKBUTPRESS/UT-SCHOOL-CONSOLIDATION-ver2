@@ -887,6 +887,52 @@ svg.lc{display:block;overflow:visible}
 #view-input .pill.a{background:#fbebc0;color:#80570a}
 #view-input .um-card,#view-input .card{box-shadow:0 0 0 1px var(--pp-line)}
 .pl-sec{margin:26px 0 12px;font:700 18px var(--fh);color:var(--pp-ink,#0c2b3a)}
+/* Achievement memakai tema Plan */
+#view-achv{--pp-ink:#0c2b3a;--pp-deep:#0b4f6c;--pp-teal:#0f8b8d;--pp-teal-d:#0a6b6d;--pp-mint:#e3f4f2;--pp-sky:#e4edf9;--pp-lilac:#ebe8f8;--pp-coral:#d9573b;--pp-coral-s:#fde9e3;--pp-line:#cfe1e4;--pp-mu:#587482}
+#view-achv .pl-head h2{color:var(--pp-ink)}
+#view-achv .pl-head p{color:var(--pp-mu)}
+#view-achv .pl-head .fs,#view-achv .pl-bar .fs{box-shadow:0 0 0 1px var(--pp-line)}
+#view-achv .pl-bar .fs:focus{box-shadow:0 0 0 2px var(--pp-teal);outline:0}
+#view-achv .pl-t{background:var(--pp-mint);color:var(--pp-ink)}
+#view-achv .pl-t:nth-child(3){background:var(--pp-sky)}
+#view-achv .pl-t:nth-child(4){background:var(--pp-lilac)}
+#view-achv .pl-t small{color:var(--pp-mu)}
+#view-achv .pl-t b span{color:var(--pp-mu)}
+#view-achv .pl-t.hl{background:linear-gradient(135deg,var(--pp-deep),var(--pp-teal));color:#fff;box-shadow:0 16px 32px -16px #0b4f6ccc}
+#view-achv .pl-t.hl small{color:#cdeeed}
+#view-achv .pl-t .rg{background:conic-gradient(var(--c) calc(var(--p)*1%),#bfdcdc 0)}
+#view-achv .pl-up{background:#f1f8f8;box-shadow:0 0 0 1px var(--pp-line)}
+#view-achv .pl-up>summary{color:var(--pp-ink)}#view-plan .pl-up>summary small{color:var(--pp-mu)}
+#view-achv .drop{border-color:#9ec7cb;background:#fff;color:var(--pp-ink)}
+#view-achv .drop.over{border-color:var(--pp-teal);background:var(--pp-mint)}
+#view-achv .seg{box-shadow:0 0 0 1px var(--pp-line)}
+#view-achv .seg button{color:var(--pp-ink)}#view-plan .seg button:hover{background:var(--pp-mint)}
+#view-achv .seg button.on{background:var(--pp-deep);color:#fff}
+#view-achv .pc{border:1px solid var(--pp-line);box-shadow:inset 0 4px 0 var(--pp-teal),0 12px 28px -20px #0c2b3a80}
+#view-achv .pc.empty{border:2px dashed #a9cdd1;box-shadow:none;background:#f3fafa}
+#view-achv .pc-h h4{color:var(--pp-ink)}#view-plan .pc-h h4:hover{color:var(--pp-teal-d)}
+#view-achv .pc-h small,#view-achv .pc-inc small,#view-achv .pc-st small,#view-achv .pc-f,#view-achv .pc-none{color:var(--pp-mu)}
+#view-achv .pc-inc b{color:var(--pp-deep)}
+#view-achv .pc-st{border-color:var(--pp-line)}#view-plan .pc-st b{color:var(--pp-ink)}
+#view-achv .pill.g{background:#d1eeea;color:#0a5c5e}
+#view-achv .pill.r{background:var(--pp-coral-s);color:#b3412a}
+#view-achv .bt{background:var(--pp-deep);color:#fff}
+#view-achv .bt:hover{background:var(--pp-teal-d)}
+#view-achv .bt:disabled{background:#9db7c2}
+#view-achv .bt.w{background:#fff;color:var(--pp-deep);box-shadow:0 0 0 1px var(--pp-line)}
+#view-achv .bt.w:hover{background:#fff;box-shadow:0 0 0 1px var(--pp-teal)}
+#view-achv .btn-s{border-color:var(--pp-line);color:var(--pp-ink)}
+#view-achv .btn-s:hover{background:var(--pp-deep);border-color:var(--pp-deep);color:#fff}
+#view-achv .btn-s.d{background:var(--pp-coral-s);border-color:#f1c4b8;color:#b3412a}
+#view-achv .btn-s.d:hover{background:var(--pp-coral);border-color:var(--pp-coral);color:#fff}
+#view-achv .pl-grid.ach{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}
+.ach-top{display:flex;align-items:center;gap:16px}
+.ach-top .pc-inc{flex:1;min-width:0}
+.ach-det{background:#eef6f7;border-radius:14px;padding:8px 14px}
+.ach-det>summary{cursor:pointer;font-size:13px;font-weight:700;color:#0c2b3a}
+.ach-det .tw{max-height:260px;margin-top:8px}
+.ach-det .t th{background:transparent;font-size:11.5px}
+.ach-note{margin-top:14px;font-size:12.5px;color:#587482}
 /* formulir & detail Plan (popup) */
 #mcard.mp-theme .sectt{background:linear-gradient(90deg,var(--pp-deep),var(--pp-teal));color:#fff;border:0}
 #mcard.mp-theme .mf-f label{color:var(--pp-mu)}
@@ -1033,6 +1079,7 @@ tr.ho-row td{background:#eaf4f8}
   <div id="view-summary" class="view"></div>
   <div id="view-asset" class="view"></div>
   <div id="view-input" class="view"></div>
+  <div id="view-achv" class="view"></div>
   <div id="view-users" class="view"></div>
  </div>
 </div>
@@ -1397,8 +1444,9 @@ async function loadData(manual){
 /* ============ NAVIGASI ============ */
 const ICON={dashboard:'<path d="M3 13h8V3H3zm0 8h8v-6H3zm10 0h8V11h-8zm0-18v6h8V3z"/>',status:'<path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/>',summary:'<path d="M4 4h16v4H4zm0 6h10v10H4zm12 0h4v10h-4z"/>',input:'<path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75z"/>',asset:'<path d="M20 6h-3V4a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2v2H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zM9 4h6v2H9z"/>',out:'<path d="M10 17l1.4-1.4L8.8 13H20v-2H8.8l2.6-2.6L10 7l-5 5zM4 5h8V3H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8v-2H4z"/>'};
 ICON.plan='<path d="M14.4 6 14 4H5v17h2v-7h5.6l.4 2h7V6z"/>';
+ICON.achv='<path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/>';
 ICON.users='<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-3.3 0-8 1.7-8 5v1h16v-1c0-3.3-4.7-5-8-5z"/>';
-const VIEWS={dashboard:"Dashboard Overview",plan:"Plan (Benchmark)",input:"Actual",asset:"Daftar Aset per LP",summary:"Ringkasan Konsolidasi",users:"Pengguna"};
+const VIEWS={dashboard:"Dashboard Overview",plan:"Plan (Benchmark)",input:"Actual",achv:"Achievement",asset:"Daftar Aset per LP",summary:"Ringkasan Konsolidasi",users:"Pengguna"};
 function renderNav(){
  const items=Object.entries(VIEWS).filter(([k])=>k!=="input"||isAdmin()).map(([k,v])=>`<div class="nl ${S.view===k?"on":""}" onclick="switchView('${k}')"><svg viewBox="0 0 24 24">${ICON[k]}</svg><span class="nt">${k==="users"&&!isAdmin()?"Akun Saya":v}</span>${k==="input"?'<span class="nt soon">ADMIN</span>':""}</div>`).join("");
  $("nav").innerHTML=items+`<div style="margin-top:auto;margin-bottom:12px"><div class="nl" style="color:#ef4444" onclick="logout()"><svg viewBox="0 0 24 24">${ICON.out}</svg><span class="nt">Keluar</span></div></div>`;
@@ -1417,11 +1465,11 @@ function renderFilters(){
  <label>Koordinator:</label><select class="fs" style="min-width:110px" onchange="S.coord=this.value;renderAll()"><option value="all">Semua</option>${["Medan","Surabaya","Makassar"].map(c=>`<option value="${c}" ${S.coord===c?"selected":""}>${c}</option>`).join("")}<option value="direct" ${S.coord==="direct"?"selected":""}>Langsung HO</option></select>
  <label>Batch:</label><select class="fs" style="min-width:110px" onchange="S.batch=this.value;renderAll()"><option value="all">Semua Batch</option>${batchList().map(b=>`<option value="${esc(b)}" ${S.batch===b?"selected":""}>${esc(b)}</option>`).join("")}</select>
  <label>Data:</label><select class="fs" style="min-width:130px" onchange="S.pa=this.value;renderAll()"><option value="both" ${S.pa==="both"?"selected":""}>Plan vs Actual</option><option value="plan" ${S.pa==="plan"?"selected":""}>Plan saja</option><option value="actual" ${S.pa==="actual"?"selected":""}>Actual saja</option></select>`;
- const bn=$("batchNote");bn.classList.toggle("hide",S.batch==="all"||S.view==="input"||S.view==="plan"||S.view==="users");
+ const bn=$("batchNote");bn.classList.toggle("hide",S.batch==="all"||S.view==="input"||S.view==="plan"||S.view==="users"||S.view==="achv");
  bn.innerHTML=`<b>Filter batch: ${esc(S.batch)}</b> · periode ${spanText(S.batch)}. Rekrutmen/MCU dan Siswa/OJT menampilkan batch ini secara utuh, termasuk laporan dari tahun kalender lain selama batch berlangsung. Income, customer, Fasus, CSR, Bintalsik, dan aset dilaporkan per LP (bukan per batch) sehingga tidak ikut disaring.`+(S.view==="asset"?" Daftar aset tidak dipengaruhi batch.":"")+` <button class="btn-s" onclick="showBatchHistory()">Riwayat batch</button>`;
- $("fbar").classList.toggle("hide",S.view==="input"||S.view==="plan"||S.view==="users");
+ $("fbar").classList.toggle("hide",S.view==="input"||S.view==="plan"||S.view==="users"||S.view==="achv");
  const pn=$("planNote"),miss=LPS.filter(l=>!planOf(l.id)).length,waiting=S.pa==="both"?LPS.filter(l=>planOf(l.id)&&!latest(l.id,S.month)).length:0;   // sudah punya Plan, belum ada laporan Actual final
- pn.classList.toggle("hide",DEMO||(!miss&&!waiting)||S.view==="input"||S.view==="plan"||S.view==="users");
+ pn.classList.toggle("hide",DEMO||(!miss&&!waiting)||S.view==="input"||S.view==="plan"||S.view==="users"||S.view==="achv");
  pn.innerHTML=(miss?`<b>${miss} dari ${LPS.length} LP belum memiliki Plan ${S.year}.</b> Capaian LP tersebut memakai angka plan dari laporan lama (jika ada) atau belum bisa dihitung. <button class="btn-s" onclick="switchView('plan')">Buka menu Plan</button>`:"")+(waiting?`${miss?"<br>":""}<b>${waiting} LP sudah punya Plan ${S.year} tetapi belum ada laporan Actual final.</b> Capaian baru dihitung setelah laporan bulanannya masuk. <button class="btn-s" onclick="S.pa='plan';renderAll()">Lihat Plan saja</button>`:"");
 }
 function renderAll(){
@@ -1430,6 +1478,7 @@ function renderAll(){
  else if(S.view==="summary")$("view-summary").innerHTML=viewSummary();
  else if(S.view==="asset"){$("view-asset").innerHTML=viewAsset();renderAssetBody()}
  else if(S.view==="input"){$("view-input").innerHTML=viewInput();renderActualGrid()}
+ else if(S.view==="achv")$("view-achv").innerHTML=viewAchv();
  else if(S.view==="users"){if(!$("umRoot"))$("view-users").innerHTML=viewUsers()}
  else if(S.view==="plan"){$("view-plan").innerHTML=viewPlan();renderPlanGrid()}
 }
@@ -1606,6 +1655,41 @@ function viewInput(){
  <div class="pl-sec">Pengaturan lainnya</div>
  ${batchMasterCard()}
  <div class="card"><div class="hd">Akun &amp; password</div><div class="fl"><span class="desc" style="margin:0">Ganti password dan kelola user kini ada di menu <b>Pengguna</b>.</span><button class="bt" type="button" onclick="switchView('users')">Buka menu Pengguna</button></div></div>`;
+}
+
+/* ============ ACHIEVEMENT per AREA (Plan vs Actual) ============ */
+let AQ={m:null,a:"all"};
+function setAchvArea(v){AQ.a=v;renderAll()}
+function achvMetrics(m){   // selalu mode Plan vs Actual, tanpa filter batch
+ const pa=S.pa,b=S.batch;S.pa="both";S.batch="all";
+ try{return LPS.map(l=>metrics(l,m))}finally{S.pa=pa;S.batch=b}
+}
+const achvPill=p=>p==null?'<span class="pill n">—</span>':`<span class="pill ${p>=85?"g":p>=70?"a":"r"}">${fp(p)}</span>`;
+function achvCard(a,ms){
+ const T=agg(ms),p=T.achv,gap=T.plan-T.actual,cl=Math.max(0,Math.min(100,p||0));
+ const rows=[...ms].sort((x,y)=>(x.achv??-1)-(y.achv??-1)).map(x=>`<tr class="cl" onclick="openLP('${x.lp.id}')"><td><b>${esc(x.lp.name)}</b></td><td>${rs(x.plan)}</td><td>${x.rep?rs(x.actual):"—"}</td><td style="background:${heatBg(x.achv)}"><b>${x.rep?fp(x.achv):"Belum lapor"}</b></td></tr>`).join("");
+ return`<article class="pc"><div class="pc-h"><div><h4>${a===""?"Belum diatur":areaLbl(a)}</h4><small>${ms.length} LP · ${T.rep} sudah lapor</small></div>${achvPill(p)}</div>
+  <div class="ach-top"><div class="rg" style="--p:${cl};--c:${band(p)}"><b>${p==null?"—":Math.round(p)+"%"}</b></div>
+   <div class="pc-inc"><small>Income actual (YTD)</small><b>${rp(T.actual)}</b><small>dari plan ${rp(T.plan)}</small></div></div>
+  <div class="pc-st"><div><b>${rs(gap)}</b><small>Gap income</small></div><div><b>${nf(T.siswa)}/${nf(T.sPlan)}</b><small>Siswa</small></div><div><b>${nf(T.fU)}/${nf(T.fP)}</b><small>Fasus</small></div><div><b>${nf(T.cust)}</b><small>Customer</small></div></div>
+  <details class="ach-det"><summary>Rincian per LP</summary><div class="tw"><table class="t"><thead><tr><th>LP</th><th>Plan</th><th>Actual</th><th>Capaian</th></tr></thead><tbody>${rows}</tbody></table></div></details></article>`;
+}
+function viewAchv(){
+ const m=AQ.m||dueNow(),all=achvMetrics(m),sel=all.filter(x=>areaOk(x.lp,AQ.a)),T=agg(sel),p=T.achv,cl=Math.max(0,Math.min(100,p||0));
+ const order=[...AREAS,""],groups=order.map(a=>[a,sel.filter(x=>(x.lp.area||"")===a)]).filter(g=>g[1].length);
+ const h=hoOf(),hoNote=h&&h.remain.income>0?`<div class="ach-note">Catatan: Plan HO (sisa plan utama yang belum dibagi ke LP) sebesar ${rp(h.remain.income)} tidak dimasukkan ke angka area di atas.</div>`:"";
+ return`<div class="pl-head"><h2>Achievement ${S.year}</h2>
+   <select class="fs" onchange="switchYear(+this.value)">${yearList().map(y=>`<option value="${y}" ${S.year===y?"selected":""}>${y}</option>`).join("")}</select>
+   <select class="fs" onchange="AQ.m=+this.value;renderAll()">${Array.from({length:12},(_,i)=>`<option value="${i+1}" ${m===i+1?"selected":""}>s.d. ${MONTHS[i]}</option>`).join("")}</select>
+   ${areaSel(AQ.a,"setAchvArea")}
+   <p>Perbandingan Plan tahunan dengan Actual kumulatif (YTD) per area. Capaian = Actual ÷ Plan income. Hijau ≥ 85%, kuning 70–84%, merah &lt; 70%.</p></div>
+ <div class="pl-sum">
+  <div class="pl-t ring"><div class="rg" style="--p:${cl};--c:${band(p)}"><b>${p==null?"—":Math.round(p)+"%"}</b></div><div><small>Capaian income ${AQ.a==="all"?"semua area":areaLbl(AQ.a)}</small><b>${T.rep} <span>dari ${T.n} LP lapor</span></b></div></div>
+  <div class="pl-t hl"><small>Total plan income</small><b>${rp(T.plan)}</b></div>
+  <div class="pl-t"><small>Total actual income (YTD)</small><b>${rp(T.actual)}</b></div>
+  <div class="pl-t"><small>Gap terhadap plan</small><b>${rp(T.plan-T.actual)}</b></div></div>
+ ${groups.length?`<div class="pl-grid ach">${groups.map(([a,ms])=>achvCard(a,ms)).join("")}</div>`:`<div class="ast-empty"><b>Tidak ada LP pada area ini</b>Pilih area lain.</div>`}
+ ${hoNote}`;
 }
 let UP={files:[],status:"submitted",month:null,busy:false,msg:""};
 
