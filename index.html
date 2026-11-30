@@ -1658,37 +1658,47 @@ function viewInput(){
 }
 
 /* ============ ACHIEVEMENT per AREA (Plan vs Actual) ============ */
-let AQ={m:null,a:"all"};
+let AQ={m:null,a:"all",q:""};
 function setAchvArea(v){AQ.a=v;renderAll()}
 function achvMetrics(m){   // selalu mode Plan vs Actual, tanpa filter batch
  const pa=S.pa,b=S.batch;S.pa="both";S.batch="all";
  try{return LPS.map(l=>metrics(l,m))}finally{S.pa=pa;S.batch=b}
 }
 const achvPill=p=>p==null?'<span class="pill n">—</span>':`<span class="pill ${p>=85?"g":p>=70?"a":"r"}">${fp(p)}</span>`;
-function achvCard(a,ms){
- const T=agg(ms),p=T.achv,gap=T.plan-T.actual,cl=Math.max(0,Math.min(100,p||0));
- const rows=[...ms].sort((x,y)=>(x.achv??-1)-(y.achv??-1)).map(x=>`<tr class="cl" onclick="openLP('${x.lp.id}')"><td><b>${esc(x.lp.name)}</b></td><td>${rs(x.plan)}</td><td>${x.rep?rs(x.actual):"—"}</td><td style="background:${heatBg(x.achv)}"><b>${x.rep?fp(x.achv):"Belum lapor"}</b></td></tr>`).join("");
- return`<article class="pc"><div class="pc-h"><div><h4>${a===""?"Belum diatur":areaLbl(a)}</h4><small>${ms.length} LP · ${T.rep} sudah lapor</small></div>${achvPill(p)}</div>
+function achvCard(x){
+ const l=x.lp,sub=`${esc(l.region)}${l.area?" · "+areaLbl(l.area):""}`;
+ if(!x.rep)return`<article class="pc empty"><div class="pc-h"><div><h4 onclick="openLP('${l.id}')">${esc(l.name)}</h4><small>${sub}</small></div><span class="pill r">Belum lapor</span></div>
+  <div class="pc-inc"><small>Plan income / tahun</small><b>${rp(x.plan)}</b></div><div class="pc-none">Laporan s.d. ${MONTHS[(AQ.m||dueNow())-1]} belum masuk, jadi capaian belum bisa dihitung.</div></article>`;
+ const p=x.achv,cl=Math.max(0,Math.min(100,p||0)),gap=x.plan-x.actual;
+ return`<article class="pc"><div class="pc-h"><div><h4 onclick="openLP('${l.id}')">${esc(l.name)}</h4><small>${sub}</small></div>${achvPill(p)}</div>
   <div class="ach-top"><div class="rg" style="--p:${cl};--c:${band(p)}"><b>${p==null?"—":Math.round(p)+"%"}</b></div>
-   <div class="pc-inc"><small>Income actual (YTD)</small><b>${rp(T.actual)}</b><small>dari plan ${rp(T.plan)}</small></div></div>
-  <div class="pc-st"><div><b>${rs(gap)}</b><small>Gap income</small></div><div><b>${nf(T.siswa)}/${nf(T.sPlan)}</b><small>Siswa</small></div><div><b>${nf(T.fU)}/${nf(T.fP)}</b><small>Fasus</small></div><div><b>${nf(T.cust)}</b><small>Customer</small></div></div>
-  <details class="ach-det"><summary>Rincian per LP</summary><div class="tw"><table class="t"><thead><tr><th>LP</th><th>Plan</th><th>Actual</th><th>Capaian</th></tr></thead><tbody>${rows}</tbody></table></div></details></article>`;
+   <div class="pc-inc"><small>Income actual (YTD)</small><b>${rp(x.actual)}</b><small>dari plan ${rp(x.plan)}</small></div></div>
+  <div class="pc-st"><div><b>${rs(gap)}</b><small>Gap income</small></div><div><b>${nf(x.siswa)}/${nf(x.sPlan)}</b><small>Siswa</small></div><div><b>${nf(x.fU)}/${nf(x.fP)}</b><small>Fasus</small></div><div><b>${nf(x.cust)}</b><small>Customer</small></div></div>
+  <div class="pc-f"><span>${esc(x.rep.pic||"—")} · data ${MON[x.rep.month-1]}</span><span class="pc-a"><button class="btn-s" type="button" onclick="openLP('${l.id}')">Detail</button></span></div></article>`;
+}
+function achvSel(){const m=AQ.m||dueNow();return achvMetrics(m).filter(x=>areaOk(x.lp,AQ.a))}
+function renderAchvGrid(){
+ const el=$("achGrid");if(!el)return;const q=(AQ.q||"").trim().toLowerCase(),ord=[...AREAS,""];
+ const rows=achvSel().filter(x=>!q||(x.lp.name+" "+x.lp.region).toLowerCase().includes(q))
+  .sort((a,b)=>ord.indexOf(a.lp.area||"")-ord.indexOf(b.lp.area||"")||a.lp.name.localeCompare(b.lp.name));
+ el.innerHTML=rows.length?rows.map(achvCard).join(""):`<div class="ast-empty"><b>Tidak ada LP yang cocok</b>Ubah kata kunci atau area.</div>`;
 }
 function viewAchv(){
- const m=AQ.m||dueNow(),all=achvMetrics(m),sel=all.filter(x=>areaOk(x.lp,AQ.a)),T=agg(sel),p=T.achv,cl=Math.max(0,Math.min(100,p||0));
- const order=[...AREAS,""],groups=order.map(a=>[a,sel.filter(x=>(x.lp.area||"")===a)]).filter(g=>g[1].length);
- const h=hoOf(),hoNote=h&&h.remain.income>0?`<div class="ach-note">Catatan: Plan HO (sisa plan utama yang belum dibagi ke LP) sebesar ${rp(h.remain.income)} tidak dimasukkan ke angka area di atas.</div>`:"";
+ const m=AQ.m||dueNow(),sel=achvSel(),T=agg(sel),p=T.achv,cl=Math.max(0,Math.min(100,p||0));
+ const h=hoOf(),hoNote=h&&h.remain.income>0?`<div class="ach-note">Catatan: Plan HO (sisa plan utama yang belum dibagi ke LP) sebesar ${rp(h.remain.income)} tidak dimasukkan ke angka di atas.</div>`:"";
+ setTimeout(renderAchvGrid,0);
  return`<div class="pl-head"><h2>Achievement ${S.year}</h2>
    <select class="fs" onchange="switchYear(+this.value)">${yearList().map(y=>`<option value="${y}" ${S.year===y?"selected":""}>${y}</option>`).join("")}</select>
    <select class="fs" onchange="AQ.m=+this.value;renderAll()">${Array.from({length:12},(_,i)=>`<option value="${i+1}" ${m===i+1?"selected":""}>s.d. ${MONTHS[i]}</option>`).join("")}</select>
-   ${areaSel(AQ.a,"setAchvArea")}
-   <p>Perbandingan Plan tahunan dengan Actual kumulatif (YTD) per area. Capaian = Actual ÷ Plan income. Hijau ≥ 85%, kuning 70–84%, merah &lt; 70%.</p></div>
+   <p>Plan tahunan dibandingkan dengan Actual kumulatif (YTD) tiap Learning Point. Capaian = Actual ÷ Plan income. Hijau ≥ 85%, kuning 70–84%, merah &lt; 70%.</p></div>
  <div class="pl-sum">
   <div class="pl-t ring"><div class="rg" style="--p:${cl};--c:${band(p)}"><b>${p==null?"—":Math.round(p)+"%"}</b></div><div><small>Capaian income ${AQ.a==="all"?"semua area":areaLbl(AQ.a)}</small><b>${T.rep} <span>dari ${T.n} LP lapor</span></b></div></div>
   <div class="pl-t hl"><small>Total plan income</small><b>${rp(T.plan)}</b></div>
   <div class="pl-t"><small>Total actual income (YTD)</small><b>${rp(T.actual)}</b></div>
   <div class="pl-t"><small>Gap terhadap plan</small><b>${rp(T.plan-T.actual)}</b></div></div>
- ${groups.length?`<div class="pl-grid ach">${groups.map(([a,ms])=>achvCard(a,ms)).join("")}</div>`:`<div class="ast-empty"><b>Tidak ada LP pada area ini</b>Pilih area lain.</div>`}
+ <div class="pl-bar"><input class="fs" placeholder="Cari Learning Point atau wilayah…" value="${esc(AQ.q||"")}" oninput="AQ.q=this.value;renderAchvGrid()">
+  ${areaSel(AQ.a,"setAchvArea")}</div>
+ <div id="achGrid" class="pl-grid"></div>
  ${hoNote}`;
 }
 let UP={files:[],status:"submitted",month:null,busy:false,msg:""};
