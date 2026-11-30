@@ -998,7 +998,7 @@ tr.ho-row td{background:#eaf4f8}
 <script>
 /* ============ CONFIG ============ */
 const CONFIG={
-  API_URL:"https://script.google.com/macros/s/AKfycbwMSOl8yVVjBGoaBGBrtMlmWrg7lgT1goTgMC-R3f5H8elHIjHbMTInkxu02FKisToV-g/exec",                       // Tempel URL Apps Script (/exec) di sini. Kosong = mode demo.
+  API_URL:"https://script.google.com/macros/s/AKfycbzCTuLc6QopaRaiS6wYM570X0J9w9wCm8_l8qpoFUyYbvI76EZV7vr11TFBlxcUW1Gatw/exec",                       // Tempel URL Apps Script (/exec) di sini. Kosong = mode demo.
   LOGO:"logo ut school.png",        // nama file logo di GitHub
   // Template Excel LP kini tertanam di dalam file ini (lihat TEMPLATE_B64 di bagian bawah)
   LAST_DUE_MONTH:10,                // di mode server nilai ini diambil dari sheet Config
@@ -1011,6 +1011,9 @@ const REGIONS=["Sumatera","Jawa","NTB","Kalimantan","Sulawesi","Papua & Maluku"]
 const AREAS=["I","II","III","HO"],areaLbl=a=>a?(a==="HO"?"HO":"Area "+a):"Belum diatur";
 const AREA_DEMO={"Jakarta":"HO","Tanjung Enim":"I","Pekanbaru":"I","Palembang":"I","Lampung":"I","Medan":"I","Makassar":"II","Manado":"II","Sorong":"II","Jayapura":"II","Semarang":"II","Surabaya":"II","Timika":"II","Samarinda":"III","Tanjung Redeb":"III","Banjarmasin":"III","Tanjung":"III","Sangatta":"III","Balikpapan":"III","Satui":"III","Batukajang":"III","Muaralawa":"III"};
 const REG_COL={Sumatera:"#3f6fb5",Jawa:"#f97316",NTB:"#7b61c9",Kalimantan:"#14b8a6",Sulawesi:"#ec4899","Papua & Maluku":"#64748b"};
+const REGION_CENTER={Sumatera:[-0.5,102],Jawa:[-7.3,110],NTB:[-8.6,116.8],Kalimantan:[-1.5,116],Sulawesi:[-2.5,121],"Papua & Maluku":[-3.5,136]};
+const regionList=()=>[...REGIONS,...[...new Set(LPS.map(l=>l.region))].filter(r=>r&&!REGIONS.includes(r))];
+const llOf=(a,b,r)=>{a=a==null||a===""?NaN:+a;b=b==null||b===""?NaN:+b;return isFinite(a)&&isFinite(b)&&!(a===0&&b===0)?[a,b]:(REGION_CENTER[r]||[-2.5,118])};
 const COORDS_LIST=["Medan","Surabaya","Makassar","Langsung HO"];
 
 /* ============ MASTER LP: [nama, wilayah, koordinator, lat, lng (perkiraan)] ============ */
@@ -1338,7 +1341,7 @@ async function loadData(manual){
    YR[y]=r.reports||{};PL[y]=r.plans||{};foldIncome(YR[y],PL[y]);DEMO=false;BM=r.batchMaster||[];BR=r.batchRecords||[];if(Array.isArray(r.years))YEARS=r.years.map(Number).filter(Boolean);
    if(y!==S.year)return;   // pengguna sudah pindah tahun; data tahun ini tetap tersimpan di cache
    if(r.config){const dy=r.config.defaultYear!=null?r.config.defaultYear:(firstLoad?r.config.year:null);if(dy!=null){CONFIG.YEAR=dy;CONFIG.LAST_DUE_MONTH=r.config.lastDueMonth;if(!S.yearTouched&&S.year!==dy){S.year=dy;return await loadData(false)}}}
-   if(Array.isArray(r.lps)&&r.lps.length)LPS=r.lps.map(l=>({id:l.id,name:l.name,region:l.region,coord:l.coord||"",area:l.area||"",ll:[l.lat,l.lng]}));
+   if(Array.isArray(r.lps)&&r.lps.length)LPS=r.lps.map(l=>({id:l.id,name:l.name,region:l.region,coord:l.coord||"",area:l.area||"",ll:llOf(l.lat,l.lng,l.region)}));
    REP=YR[y];   // bulan data terjauh selalu tampil (lihat dueFor)
    syncMonth();
    setDataSrc("ok");
@@ -1368,7 +1371,7 @@ function renderFilters(){
  $("fL").innerHTML=`<label>Tahun:</label><select class="fs" style="min-width:90px" onchange="switchYear(+this.value)">${yearList().map(y=>`<option value="${y}" ${S.year===y?"selected":""}>${y}</option>`).join("")}</select>
  <label>Periode s.d.:</label><select class="fs" onchange="S.month=+this.value;S.monthTouched=true;renderAll()">${Array.from({length:12},(_,i)=>`<option value="${i+1}" ${S.month===i+1?"selected":""}>${MONTHS[i]} ${S.year}${i+1>dueNow()?" · belum jatuh tempo":""}</option>`).join("")}</select>${S.month>dueNow()?'<span class="late">Belum jatuh tempo · data = laporan terakhir yang masuk</span>':""}
  <label>Area:</label><select class="fs" onchange="S.area=this.value;renderAll()"><option value="all">Semua Area</option>${AREAS.map(a=>`<option value="${a}" ${S.area===a?"selected":""}>${areaLbl(a)}</option>`).join("")}${LPS.some(l=>!l.area)?`<option value="none" ${S.area==="none"?"selected":""}>Belum diatur</option>`:""}</select>
- <label>Wilayah:</label><select class="fs" onchange="S.region=this.value;renderAll()"><option value="all">-- Semua Wilayah --</option>${REGIONS.map(r=>`<option ${S.region===r?"selected":""}>${esc(r)}</option>`).join("")}</select>
+ <label>Wilayah:</label><select class="fs" onchange="S.region=this.value;renderAll()"><option value="all">-- Semua Wilayah --</option>${regionList().map(r=>`<option ${S.region===r?"selected":""}>${esc(r)}</option>`).join("")}</select>
  <label>Koordinator:</label><select class="fs" style="min-width:110px" onchange="S.coord=this.value;renderAll()"><option value="all">Semua</option>${["Medan","Surabaya","Makassar"].map(c=>`<option value="${c}" ${S.coord===c?"selected":""}>${c}</option>`).join("")}<option value="direct" ${S.coord==="direct"?"selected":""}>Langsung HO</option></select>
  <label>Batch:</label><select class="fs" style="min-width:110px" onchange="S.batch=this.value;renderAll()"><option value="all">Semua Batch</option>${batchList().map(b=>`<option value="${esc(b)}" ${S.batch===b?"selected":""}>${esc(b)}</option>`).join("")}</select>
  <label>Data:</label><select class="fs" style="min-width:130px" onchange="S.pa=this.value;renderAll()"><option value="both" ${S.pa==="both"?"selected":""}>Plan vs Actual</option><option value="plan" ${S.pa==="plan"?"selected":""}>Plan saja</option><option value="actual" ${S.pa==="actual"?"selected":""}>Actual saja</option></select>`;
@@ -1479,7 +1482,7 @@ function renderPillars(ms,T){$("pillars").innerHTML=pillarsHTML(ms,T)}
 function setHeat(k){S.heat=k;$("tgReg").classList.toggle("on",k==="region");$("tgCoo").classList.toggle("on",k==="coord");renderHeat()}
 function renderHeat(){
  const lps=lpList(),by=S.heat,P=S.pa;
- lastGroups=(by==="region"?REGIONS.map(r=>[r,lps.filter(l=>l.region===r),REG_COL[r]]):COORDS_LIST.map(c=>[c,lps.filter(l=>(l.coord||"Langsung HO")===c),"#6366f1"])).filter(g=>g[1].length);
+ lastGroups=(by==="region"?regionList().map(r=>[r,lps.filter(l=>l.region===r),REG_COL[r]||"#64748b"]):COORDS_LIST.map(c=>[c,lps.filter(l=>(l.coord||"Langsung HO")===c),"#6366f1"])).filter(g=>g[1].length);
  const mx=Math.max(1,...lastGroups.map(g=>g[1].length)),hcell=v=>`<td style="background:${heatBg(v)}"><b>${fp(v)}</b></td>`,num=v=>`<td><b>${v}</b></td>`,dash="<td>—</td>";
  const H=P==="both"?["Income vs plan","Siswa vs plan","MCU / Seleksi","Fasus","Customer"]:P==="plan"?["Income (plan)","Siswa (plan)","MCU / Seleksi","Fasus (plan)","Customer"]:["Income (actual)","Siswa (actual)","MCU / Seleksi","Fasus (terpakai)","Customer"];
  const cells=t=>P==="both"?hcell(t.achv)+hcell(pc(t.siswa,t.sPlan))+hcell(pc(t.mcu,t.sel))+hcell(pc(t.fU,t.fP))+num(t.cust):P==="plan"?num(rp(t.plan))+num(nf(t.sPlan))+dash+num(t.fP)+dash:num(rp(t.actual))+num(nf(t.siswa))+num(t.mcu+" / "+t.sel)+num(t.fU)+num(t.cust);
@@ -1717,7 +1720,7 @@ function viewPlan(){
   <div style="margin-top:10px;display:flex;gap:8px"><button class="bt" ${PU.busy||!okN?"disabled":""} onclick="importPlans()">${PU.busy?"Menyimpan…":"✔ Simpan "+okN+" plan"}</button><button class="bt w" onclick="PU.files=[];PU.msg='';renderAll()">Kosongkan daftar</button></div></div>`:""}</div></details>`:"";
  return`<div class="pl-head"><h2>Plan ${S.year}</h2>
    <select class="fs" onchange="switchYear(+this.value)">${yearList().map(y=>`<option value="${y}" ${S.year===y?"selected":""}>${y}</option>`).join("")}</select>
-   ${adm?`<div class="pl-act"><button class="bt" type="button" onclick="openManualPlan()">+ Isi / ubah plan</button></div>`:""}
+   ${adm?`<div class="pl-act"><button class="bt" type="button" onclick="openManualPlan()">+ Isi / ubah plan</button><button class="bt w" type="button" onclick="openLPForm()">+ Tambah Learning Point</button></div>`:""}
    <p>Plan adalah target tahunan (benchmark) per Learning Point. Dashboard membandingkannya dengan laporan bulanan tiap LP (Actual).</p></div>
  <div class="pl-sum">
   <div class="pl-t ring"><div class="rg" style="--p:${pct};--c:${pct>=100?"#0b6b4f":"#0f8b8d"}"><b>${Math.round(pct)}%</b></div><div><small>LP sudah punya plan</small><b>${list.length} <span>dari ${LPS.length}</span></b></div></div>
@@ -2120,6 +2123,42 @@ async function persistPlans(plans){
   if(r.failed&&r.failed.length)throw new Error(r.failed.map(x=>x.error).join("; "));
   plans.forEach(p=>{if(p.year!==S.year)delete PL[p.year]});await loadData(false);
  }else{plans.forEach(p=>{(PL[p.year]=PL[p.year]||{})[p.lp]={...p,updatedAt:new Date().toISOString()}});renderAll()}
+}
+
+
+/* ---------- TAMBAH LEARNING POINT ---------- */
+function openLPForm(){
+ if(!isAdmin())return;
+ const opt=(arr,sel)=>arr.map(([v,l])=>`<option value="${esc(v)}" ${sel===v?"selected":""}>${esc(l)}</option>`).join("");
+ openModal("Tambah Learning Point",`<form id="mfForm" class="mf" onsubmit="event.preventDefault();lpnSave()" novalidate>
+  <div class="mf-g">${mfTxt("Nama Learning Point","lpn-name","","Mis. Bontang",'maxlength="40" autocomplete="off"')}
+   <div class="mf-f"><label>Wilayah</label><select class="lpn-reg" onchange="$('lpnRegNew').classList.toggle('hide',this.value!=='__new')">${opt(regionList().map(r=>[r,r]).concat([["__new","+ Wilayah baru…"]]),"")}</select><input id="lpnRegNew" class="lpn-regnew hide" style="margin-top:6px" placeholder="Nama wilayah baru" maxlength="40"></div>
+   <div class="mf-f"><label>Area</label><select class="lpn-area">${opt([[ "","Belum diatur"]].concat(AREAS.map(a=>[a,areaLbl(a)])),"")}</select></div></div>
+  <div class="mf-g"><div class="mf-f"><label>Koordinator</label><select class="lpn-coord">${opt(COORDS_LIST.map(c=>[c==="Langsung HO"?"":c,c]),"")}</select></div>
+   ${mfTxt("Latitude (opsional)","lpn-lat","","Mis. 0.1333",'inputmode="decimal" autocomplete="off"')}${mfTxt("Longitude (opsional)","lpn-lng","","Mis. 117.4833",'inputmode="decimal" autocomplete="off"')}</div>
+  <div class="desc">Koordinat dipakai untuk peta. Bila dikosongkan, titik diperkirakan dari wilayah dan bisa diisi nanti di sheet LP_Master.</div>
+  ${mfFoot("Tambah Learning Point")}</form>`,true);
+ const e=document.querySelector(".lpn-name");if(e)e.focus();
+}
+async function lpnSave(){
+ const q=c=>document.querySelector(c),name=q(".lpn-name").value.trim();let region=q(".lpn-reg").value;
+ if(region==="__new")region=q(".lpn-regnew").value.trim();
+ const area=q(".lpn-area").value,coord=q(".lpn-coord").value,la=q(".lpn-lat").value.trim().replace(",","."),ln=q(".lpn-lng").value.trim().replace(",",".");
+ const err=[];
+ if(name.length<2)err.push("Nama Learning Point wajib diisi (minimal 2 karakter).");
+ else if(LPS.some(l=>l.name.trim().toLowerCase()===name.toLowerCase()))err.push('Learning Point "'+name+'" sudah ada.');
+ if(!region)err.push("Wilayah wajib diisi.");
+ if((la===""||ln==="")&&(la!==""||ln!==""))err.push("Isi latitude dan longitude sekaligus, atau kosongkan keduanya.");
+ if(la!==""&&ln!==""&&(isNaN(+la)||isNaN(+ln)||Math.abs(+la)>90||Math.abs(+ln)>180))err.push("Koordinat tidak valid.");
+ if(err.length){mfMsg(err);return}
+ const b=$("mfBtn");b.disabled=true;b.textContent="Menyimpan…";
+ try{
+  let id;
+  if(CONFIG.API_URL){const r=await api("addLP",{name,region,coord,area,lat:la,lng:ln});if(!r.ok)throw new Error(r.message||"Gagal menambah Learning Point.");id=r.id;await loadData(false)}
+  else{id="LP"+String(LPS.reduce((m,l)=>Math.max(m,+String(l.id).replace(/\D/g,"")||0),0)+1).padStart(2,"0");LPS.push({id,name,region,coord,area,ll:llOf(la,ln,region)})}
+  closeModal();renderAll();toast("Learning Point "+name+" ditambahkan"+(DEMO?" (MODE DEMO: tidak masuk spreadsheet).":"."),"ok");
+  if(isAdmin()&&confirm("Learning Point "+name+" sudah ditambahkan.\nIsi Plan "+S.year+" untuk "+name+" sekarang?"))openManualPlan(id);
+ }catch(e){mfMsg([e.message]);b.disabled=false;b.textContent="✔ Tambah Learning Point"}
 }
 
 /* ---------- AREA & HAPUS LEARNING POINT ---------- */
