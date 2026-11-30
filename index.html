@@ -14,6 +14,8 @@
 body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#1e1e1e;color:#222;overflow:hidden;font-size:14px}
 button,select,input{font:inherit}
 .hide{display:none!important}
+.bt.dng{background:#fdecec;color:#a12a2a;box-shadow:none}.bt.dng:hover{background:#a12a2a;color:#fff}
+
 
 /* ---------- LOGIN & MODAL ---------- */
 .ov{position:fixed;inset:0;display:flex;justify-content:center;align-items:center;padding:15px}
@@ -974,11 +976,10 @@ tr.ho-row td{background:#eaf4f8}
     <div class="card rank"><div class="hd"><span id="rankTitle">Capaian Income per LP</span><select id="rankSel" onchange="S.rank=this.value;renderRank()"><option value="achv_asc">Urut: Terendah</option><option value="achv_desc">Urut: Tertinggi</option><option value="plan">Urut: Plan terbesar</option><option value="name">Urut: Nama A–Z</option></select></div>
      <div class="leg" id="rankLeg"></div>
      <div class="rs" id="rankList"></div></div>
-    <div class="card c3"><div class="hd">Tren Income Kumulatif (YTD) <small id="trendNote"></small></div><div id="trend"></div></div>
-    <div class="pillars" id="pillars"></div>
-    <div class="card c4"><div class="hd">Peta Kinerja <small>klik baris untuk memfilter</small></div>
+    <div class="card c3"><div class="hd">Peta Kinerja <small>klik baris untuk memfilter</small></div>
      <div class="tog"><button id="tgReg" class="on" onclick="setHeat('region')">Per Wilayah</button><button id="tgCoo" onclick="setHeat('coord')">Per Koordinator</button></div>
      <div class="tw" style="max-height:none"><table class="t hm" id="heat"></table></div></div>
+    <div class="pillars" id="pillars"></div>
     <div class="card c4"><div class="hd">Detail per Learning Point <small id="lpCount"></small></div>
      <div class="fl" style="margin-bottom:8px"><input class="fs" id="q" placeholder="Cari learning point / wilayah…" oninput="S.q=this.value;renderLPTable()" style="min-width:230px">
       <select class="fs" onchange="S.sort=this.value;renderLPTable()"><option value="achv_desc">Capaian tertinggi</option><option value="achv_asc">Capaian terendah</option><option value="name">Nama A–Z</option></select></div>
@@ -1007,6 +1008,8 @@ const PA_LABEL={both:"Plan vs Actual",plan:"Plan",actual:"Actual"};
 const MONTHS=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
 const MON=MONTHS.map(m=>m.slice(0,3));
 const REGIONS=["Sumatera","Jawa","NTB","Kalimantan","Sulawesi","Papua & Maluku"];
+const AREAS=["I","II","III","HO"],areaLbl=a=>a?(a==="HO"?"HO":"Area "+a):"Belum diatur";
+const AREA_DEMO={"Jakarta":"HO","Tanjung Enim":"I","Pekanbaru":"I","Palembang":"I","Lampung":"I","Medan":"I","Makassar":"II","Manado":"II","Sorong":"II","Jayapura":"II","Semarang":"II","Surabaya":"II","Timika":"II","Samarinda":"III","Tanjung Redeb":"III","Banjarmasin":"III","Tanjung":"III","Sangatta":"III","Balikpapan":"III","Satui":"III","Batukajang":"III","Muaralawa":"III"};
 const REG_COL={Sumatera:"#3f6fb5",Jawa:"#f97316",NTB:"#7b61c9",Kalimantan:"#14b8a6",Sulawesi:"#ec4899","Papua & Maluku":"#64748b"};
 const COORDS_LIST=["Medan","Surabaya","Makassar","Langsung HO"];
 
@@ -1019,7 +1022,7 @@ const LP_MASTER=[
  ["Makassar","Sulawesi","Makassar",-5.1477,119.4327],["Manado","Sulawesi","Makassar",1.4748,124.8421],["Kolaka","Sulawesi","Makassar",-4.05,121.6],
  ["Sorong","Papua & Maluku","Makassar",-0.8762,131.2558],["Jayapura","Papua & Maluku","Makassar",-2.5337,140.7181],["Timika","Papua & Maluku","Makassar",-4.5333,136.8833],["Merauke","Papua & Maluku","Makassar",-8.4932,140.4018]
 ];
-let LPS=LP_MASTER.map((x,i)=>({id:"LP"+String(i+1).padStart(2,"0"),name:x[0],region:x[1],coord:x[2],ll:[x[3],x[4]]}));   // di mode server diganti oleh sheet LP_Master
+let LPS=LP_MASTER.map((x,i)=>({id:"LP"+String(i+1).padStart(2,"0"),name:x[0],region:x[1],coord:x[2],area:AREA_DEMO[x[0]]||"",ll:[x[3],x[4]]}));   // di mode server diganti oleh sheet LP_Master
 
 /* ============ MODEL LAPORAN (cermin slide Summary Achievement) ============
  report = {lp,month,status:"submitted|draft",pic,
@@ -1060,7 +1063,7 @@ function genDemo(year){year=year||CONFIG.YEAR;if(year>CONFIG.YEAR)return {};cons
 }
 
 /* ============ STATE & HELPERS ============ */
-const S={view:"dashboard",year:CONFIG.YEAR,batch:"all",month:CONFIG.LAST_DUE_MONTH,region:"all",coord:"all",q:"",sort:"achv_desc",rank:"achv_asc",attn:"low",heat:"region",aq:"",ac:"all",pa:"both"};
+const S={view:"dashboard",year:CONFIG.YEAR,batch:"all",month:CONFIG.LAST_DUE_MONTH,region:"all",coord:"all",area:"all",q:"",sort:"achv_desc",rank:"achv_asc",attn:"low",heat:"region",aq:"",ac:"all",pa:"both"};
 /* ---- Filter tahunan ----
    Laporan bersifat YTD per tahun kalender: tiap laporan dimiliki satu tahun (kolom year) dan kumulatifnya mulai dari nol tiap Januari.
    Maka data tahun terpilih = hanya laporan bertahun itu; batch/program yang berlanjut lintas tahun muncul di tiap tahun ia dilaporkan, tanpa dihitung ganda. */
@@ -1171,7 +1174,7 @@ const pkPct=(x,mx)=>cmp()?x.achv:pv(x)/mx*100;
 const pkCol=x=>cmp()?band(x.achv):S.pa==="plan"?"#3f6fb5":"#f5a800";
 const stLabel={submitted:["Sudah lapor","g"],draft:["Draft","a"],missing:["Belum lapor","r"]};
 const stPill=s=>`<span class="pill ${stLabel[s][1]}">${stLabel[s][0]}</span>`;
-function lpList(){return LPS.filter(l=>(S.region==="all"||l.region===S.region)&&(S.coord==="all"||(S.coord==="direct"?!l.coord:l.coord===S.coord)))}
+function lpList(){return LPS.filter(l=>(S.area==="all"||(S.area==="none"?!l.area:l.area===S.area))&&(S.region==="all"||l.region===S.region)&&(S.coord==="all"||(S.coord==="direct"?!l.coord:l.coord===S.coord)))}
 const curStatus=(id,m)=>(REP[id+"|"+m]||{status:"missing"}).status;
 function latest(id,m){for(let k=m;k>=1;k--){const r=REP[id+"|"+k];if(r&&r.status==="submitted")return r}return null}
 /* Aset diambil dari laporan terakhir (s.d. periode) yang final atau sudah memuat aset (termasuk draft hasil input aset manual). */
@@ -1335,7 +1338,7 @@ async function loadData(manual){
    YR[y]=r.reports||{};PL[y]=r.plans||{};foldIncome(YR[y],PL[y]);DEMO=false;BM=r.batchMaster||[];BR=r.batchRecords||[];if(Array.isArray(r.years))YEARS=r.years.map(Number).filter(Boolean);
    if(y!==S.year)return;   // pengguna sudah pindah tahun; data tahun ini tetap tersimpan di cache
    if(r.config){const dy=r.config.defaultYear!=null?r.config.defaultYear:(firstLoad?r.config.year:null);if(dy!=null){CONFIG.YEAR=dy;CONFIG.LAST_DUE_MONTH=r.config.lastDueMonth;if(!S.yearTouched&&S.year!==dy){S.year=dy;return await loadData(false)}}}
-   if(Array.isArray(r.lps)&&r.lps.length)LPS=r.lps.map(l=>({id:l.id,name:l.name,region:l.region,coord:l.coord||"",ll:[l.lat,l.lng]}));
+   if(Array.isArray(r.lps)&&r.lps.length)LPS=r.lps.map(l=>({id:l.id,name:l.name,region:l.region,coord:l.coord||"",area:l.area||"",ll:[l.lat,l.lng]}));
    REP=YR[y];   // bulan data terjauh selalu tampil (lihat dueFor)
    syncMonth();
    setDataSrc("ok");
@@ -1364,6 +1367,7 @@ function toggleFullScreen(){const el=document.documentElement;if(!document.fulls
 function renderFilters(){
  $("fL").innerHTML=`<label>Tahun:</label><select class="fs" style="min-width:90px" onchange="switchYear(+this.value)">${yearList().map(y=>`<option value="${y}" ${S.year===y?"selected":""}>${y}</option>`).join("")}</select>
  <label>Periode s.d.:</label><select class="fs" onchange="S.month=+this.value;S.monthTouched=true;renderAll()">${Array.from({length:12},(_,i)=>`<option value="${i+1}" ${S.month===i+1?"selected":""}>${MONTHS[i]} ${S.year}${i+1>dueNow()?" · belum jatuh tempo":""}</option>`).join("")}</select>${S.month>dueNow()?'<span class="late">Belum jatuh tempo · data = laporan terakhir yang masuk</span>':""}
+ <label>Area:</label><select class="fs" onchange="S.area=this.value;renderAll()"><option value="all">Semua Area</option>${AREAS.map(a=>`<option value="${a}" ${S.area===a?"selected":""}>${areaLbl(a)}</option>`).join("")}${LPS.some(l=>!l.area)?`<option value="none" ${S.area==="none"?"selected":""}>Belum diatur</option>`:""}</select>
  <label>Wilayah:</label><select class="fs" onchange="S.region=this.value;renderAll()"><option value="all">-- Semua Wilayah --</option>${REGIONS.map(r=>`<option ${S.region===r?"selected":""}>${esc(r)}</option>`).join("")}</select>
  <label>Koordinator:</label><select class="fs" style="min-width:110px" onchange="S.coord=this.value;renderAll()"><option value="all">Semua</option>${["Medan","Surabaya","Makassar"].map(c=>`<option value="${c}" ${S.coord===c?"selected":""}>${c}</option>`).join("")}<option value="direct" ${S.coord==="direct"?"selected":""}>Langsung HO</option></select>
  <label>Batch:</label><select class="fs" style="min-width:110px" onchange="S.batch=this.value;renderAll()"><option value="all">Semua Batch</option>${batchList().map(b=>`<option value="${esc(b)}" ${S.batch===b?"selected":""}>${esc(b)}</option>`).join("")}</select>
@@ -1395,7 +1399,7 @@ function renderDashboard(){
   :`<div class="kpi" onclick="showInfo('cust')"><span>New customer / project <i class="i">ⓘ</i></span><b>${T.cust}</b><em>Fasus NT UTS terpakai ${T.fU}</em></div>`;
  $("kpis").innerHTML=kInc+kSis+kCus;
  $("g1").innerHTML=incGauge(T.plan,T.actual);renderIncTiles(T);
- renderMap(ms);renderAttn(ms);renderRank(ms);renderTrend(lps);renderPillars(ms,T);renderHeat();renderLPTable();
+ renderMap(ms);renderAttn(ms);renderRank(ms);renderPillars(ms,T);renderHeat();renderLPTable();
 }
 var lokLg=null;
 function mapLegend(){
@@ -1451,14 +1455,6 @@ function renderRank(ms){
  $("rankLeg").innerHTML=cmp()?'<span><i style="background:#2f8f5b"></i>≥ 85%</span><span><i style="background:#e8a317"></i>70–84%</span><span><i style="background:#d64545"></i>&lt; 70%</span><span style="color:#777;font-weight:600">Klik baris untuk detail LP</span>':`<span><i style="background:${pkCol(null)}"></i>${PA_LABEL[S.pa]} income (YTD)</span><span style="color:#777;font-weight:600">Klik baris untuk detail LP</span>`;
  const mx=pkMax(ms),f={achv_asc:(a,b)=>(pk(a)??1e18)-(pk(b)??1e18),achv_desc:(a,b)=>(pk(b)??-1)-(pk(a)??-1),plan:(a,b)=>b.plan-a.plan,name:(a,b)=>a.lp.name.localeCompare(b.lp.name)}[S.rank];
  $("rankList").innerHTML=[...ms].sort(f).map(x=>`<div class="rrow" onclick="openLP('${x.lp.id}')" title="${esc(x.lp.name)}"><span>${esc(x.lp.name)}</span>${x.rep?vbar(pkPct(x,mx),pkCol(x)):vbar(null)}<b>${pkTxt(x)}</b></div>`).join("");
-}
-function renderTrend(lps){
- const labels=[],plan=[],act=[];
- const lastM=S.pa==="plan"?S.month:Math.max(0,...lps.map(l=>(latest(l.id,12)||{}).month||0));
- for(let m=1;m<=S.month;m++){labels.push(MON[m-1]);if(m>lastM){plan.push(0);act.push(0);continue}const ms=lps.map(l=>metrics(l,m)).filter(x=>x.rep);plan.push(sum(ms,x=>x.plan));act.push(sum(ms,x=>x.actual))}
- const series=[];if(showP())series.push({name:"Plan (tahunan)",color:"#9aa1a9",vals:plan,dash:1,w:2.5});if(showA())series.push({name:"Actual (YTD)",color:"#111",vals:act});
- $("trendNote").textContent=(cmp()?"Plan vs actual":PA_LABEL[S.pa])+" · Income";
- $("trend").innerHTML=lineChart(labels,series);
 }
 function pillarsHTML(ms,T){
  const P=S.pa,ba=batchAgg(ms),cl=p=>Math.min(100,Math.max(0,p||0)),tl=(v,l,c)=>`<div class="st" style="--c:${c}"><b>${v}</b><span>${l}</span></div>`;
@@ -1691,9 +1687,9 @@ const ymS=v=>{const m=String(v||"").match(/(\d{4})-(\d{1,2})/);return m?MON[+m[2
 const planPeriod=b=>b.start?ymS(b.start)+" – "+(b.end?ymS(b.end):"berjalan"):"—";
 let PQ={q:"",f:"all"};
 function planCard(l,p,adm){
- if(!p)return`<article class="pc empty"><div class="pc-h"><div><h4>${esc(l.name)}</h4><small>${esc(l.region)}</small></div><span class="pill r">Belum ada</span></div><div class="pc-none">Plan ${S.year} belum disusun.</div>${adm?`<button class="bt" type="button" onclick="openManualPlan('${l.id}')">+ Isi plan</button>`:""}</article>`;
+ if(!p)return`<article class="pc empty"><div class="pc-h"><div><h4>${esc(l.name)}</h4><small>${esc(l.region)}${l.area?" · "+areaLbl(l.area):""}</small></div><span class="pill r">Belum ada</span></div><div class="pc-none">Plan ${S.year} belum disusun.</div>${adm?`<button class="bt" type="button" onclick="openManualPlan('${l.id}')">+ Isi plan</button>`:""}</article>`;
  const siswa=sum(p.batches,b=>b.siswa),inc=(p.mandatory||0)+(p.mandiri||0),dt=String(p.updatedAt||"").slice(0,10);
- return`<article class="pc"><div class="pc-h"><div><h4 onclick="openPlan('${l.id}')">${esc(l.name)}</h4><small>${esc(l.region)}</small></div><span class="pill g">Ada</span></div>
+ return`<article class="pc"><div class="pc-h"><div><h4 onclick="openPlan('${l.id}')">${esc(l.name)}</h4><small>${esc(l.region)}${l.area?" · "+areaLbl(l.area):""}</small></div><span class="pill g">Ada</span></div>
   <div class="pc-inc"><small>Target income / tahun</small><b>${rp(inc)}</b></div>
   <div class="pc-st"><div><b>${nf(siswa)}</b><small>Plan siswa</small></div><div><b>${p.batches.length}</b><small>Batch</small></div><div><b>${nf(p.fasus)}</b><small>Fasus</small></div><div><b>${nf(p.cust)}</b><small>Customer</small></div></div>
   <div class="pc-f"><span>${esc(p.pic||"—")}${dt?" · "+esc(dt):""}</span><span class="pc-a"><button class="btn-s" type="button" onclick="openPlan('${l.id}')">Detail</button>${adm?`<button class="btn-s" type="button" onclick="openManualPlan('${l.id}')">Edit</button><button class="btn-s d" type="button" onclick="deletePlan('${l.id}')">Hapus</button>`:""}</span></div></article>`;
@@ -2075,6 +2071,7 @@ function mpHtml(d){
  return`<form id="mfForm" class="mf" onsubmit="event.preventDefault();mpSave()" oninput="if(!event.target.closest('.cb'))this.dataset.dirty='1';mpAlloc()" novalidate>
   <div class="mf-g">${lpPicker("mp-lp",d.lp,"mpPick","lpBadgePlan")}${mfTxt("Tahun plan","mp-year",d.year||S.year,"",'type="number" min="2000" max="2100" onchange="mpCheck()"')}${mfTxt("Disusun oleh","mp-pic",d.pic,"Nama penyusun (ketik untuk saran)",'data-sug="planner" autocomplete="off"')}</div>
   <div id="mfHint" class="mf-hint"></div>
+  ${mfSec("PENGATURAN LEARNING POINT","Area dipakai oleh filter Area di dashboard. Perubahan area tersimpan lewat tombol di bawah atau saat Simpan plan.",`<div class="mf-g"><div class="mf-f"><label>Area</label><select class="mp-area">${[""].concat(AREAS).map(a=>`<option value="${a}" ${((LPS.find(l=>l.id===d.lp)||{}).area||"")===a?"selected":""}>${areaLbl(a)}</option>`).join("")}</select></div><div class="mf-f"><label>&nbsp;</label><button type="button" class="bt w" onclick="mpSaveArea()">Simpan area</button></div><div class="mf-f"><label>&nbsp;</label><button type="button" class="bt dng" onclick="delLP()">Hapus Learning Point</button></div></div>`)}
   <div id="mpAlloc" class="mp-alloc none"></div>
   ${mfSec("TARGET","Rupiah penuh; boleh ditulis 1.500.000.000.",`<div class="mf-g">${mfNum("Target income / tahun (Rp)","inc-d",d.mandatory,"wajib")}${mfNum("Target customer / project baru","cust-t",d.cust)}${mfNum("Plan Fasus NT UTS","fasus-t",d.fasus)}</div>`)}
   ${mfSec("BATCH &amp; PERIODE PELATIHAN","Periode batch boleh melewati pergantian tahun. Kosongkan &quot;Selesai&quot; bila batch masih berjalan.",`<div id="mpBat" class="mf-list">${bats.map(mpBat).join("")}</div><button type="button" class="bt w" onclick="mfAdd('bat')">+ Tambah batch</button>`)}
@@ -2124,12 +2121,34 @@ async function persistPlans(plans){
   plans.forEach(p=>{if(p.year!==S.year)delete PL[p.year]});await loadData(false);
  }else{plans.forEach(p=>{(PL[p.year]=PL[p.year]||{})[p.lp]={...p,updatedAt:new Date().toISOString()}});renderAll()}
 }
+
+/* ---------- AREA & HAPUS LEARNING POINT ---------- */
+async function persistLP(id,patch){
+ const l=LPS.find(x=>x.id===id);
+ if(CONFIG.API_URL){const r=await api("saveLP",{id,...patch});if(!r.ok)throw new Error(r.message||"Gagal menyimpan Learning Point.")}
+ if(l)Object.assign(l,patch);
+}
+async function mpSaveArea(){
+ const id=mfRaw(mfQ(".mp-lp")),l=LPS.find(x=>x.id===id);if(!l){toast("Pilih Learning Point dulu.","err");return}
+ const a=mfRaw(mfQ(".mp-area"));
+ try{await persistLP(id,{area:a});renderAll();toast(l.name+" → "+areaLbl(a)+(DEMO?" (MODE DEMO: tidak masuk spreadsheet).":"."),"ok")}catch(e){mfMsg([e.message])}
+}
+async function delLP(){
+ const id=mfRaw(mfQ(".mp-lp")),l=LPS.find(x=>x.id===id);if(!l){toast("Pilih Learning Point dulu.","err");return}
+ const t=prompt("Hapus Learning Point "+l.name+"?\n\nLP ini hilang dari dashboard, plan, dan input data. Riwayat laporannya tetap ada di spreadsheet (LP_Master, kolom active = TIDAK) dan bisa dipulihkan.\n\nKetik nama LP untuk konfirmasi:");
+ if(t===null)return;if(t.trim().toLowerCase()!==l.name.toLowerCase()){toast("Nama tidak cocok. LP tidak dihapus.","err");return}
+ try{
+  if(CONFIG.API_URL){const r=await api("deleteLP",{id});if(!r.ok)throw new Error(r.message||"Gagal menghapus Learning Point.");await loadData(false)}
+  else LPS=LPS.filter(x=>x.id!==id);
+  closeModal();renderAll();toast("Learning Point "+l.name+" dihapus"+(DEMO?" (MODE DEMO).":"."),"ok")
+ }catch(e){mfMsg([e.message])}
+}
 async function mpSave(){
  const R=mpCollect();if(R.errors.length){mfMsg(R.errors);return}
  const p=R.plan,lp=LPS.find(l=>l.id===p.lp),ex=(PL[p.year]||{})[p.lp];
  if(!confirm("Simpan Plan "+p.year+" "+lp.name+"?"+(ex?"\nPlan yang sudah ada akan ditimpa.":"")+(R.warnings.length?"\n\nPeringatan:\n- "+R.warnings.join("\n- "):"")))return;
  const b=$("mfBtn");b.disabled=true;b.textContent="Menyimpan…";
- try{await persistPlans([p]);rememberName("planner",p.pic);closeModal();renderAll();toast("Plan "+p.year+" "+lp.name+" tersimpan"+(DEMO?" (MODE DEMO: tidak masuk spreadsheet).":"."),"ok")}
+ try{const na=mfRaw(mfQ(".mp-area"));if(na!==(lp.area||""))await persistLP(lp.id,{area:na});await persistPlans([p]);rememberName("planner",p.pic);closeModal();renderAll();toast("Plan "+p.year+" "+lp.name+" tersimpan"+(DEMO?" (MODE DEMO: tidak masuk spreadsheet).":"."),"ok")}
  catch(e){mfMsg([e.message]);b.disabled=false;b.textContent="✔ Simpan plan"}
 }
 
