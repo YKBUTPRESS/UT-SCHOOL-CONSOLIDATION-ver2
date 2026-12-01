@@ -2758,7 +2758,8 @@ function ultPanel(){
   <div class="ul-grid">${ms||'<div class="ul-none">Semua target bernilai 0. Ubah plan utama untuk mengisi.</div>'}</div>${seasonLine()}${warn}</section>`;
 }
 function hoCard(){
- const h=hoOf();if(!h)return"";const r=h.remain,adm=isAdmin();
+ const h=hoOf();if(!h||!SUMK.some(k=>h.u[k]>0))return"";   // Plan Utama kosong (mis. hanya menyimpan pola bulanan): tidak ada sisa HO untuk ditampilkan
+ const _h=h;const r=h.remain,adm=isAdmin();
  return`<article class="pc ho"><div class="pc-h"><div><h4>HO</h4><small>Plan HO · sisa belum dialokasikan</small></div><span class="pill">Otomatis</span></div>
   <div class="pc-inc"><small>Sisa income / tahun</small><b>${rp(r.income)}</b></div>
   <div class="pc-st"><div><b>${nf(r.siswa)}</b><small>Plan siswa</small></div><div><b>—</b><small>Batch</small></div><div><b>${nf(r.fasus)}</b><small>Fasus</small></div><div><b>${nf(r.cust)}</b><small>Customer</small></div></div>
