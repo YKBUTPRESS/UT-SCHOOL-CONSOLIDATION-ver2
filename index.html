@@ -1244,7 +1244,8 @@ function mtCalc(){
   auto.push(i);
  });
  const rem=G-pin,over=rem<-1,share=auto.length&&!over?Math.max(0,rem)/auto.length:0;
- auto.forEach(i=>{const e=els[i];T[i]=share;e.dataset.v=share;if(np)e.classList.add("ps-auto");if(e!==act)e.value=mtNom(share)});
+ if(!np){els.forEach((e,i)=>{T[i]=MTD.T[i];e.dataset.v=T[i];e.classList.remove("ps-auto");if(e!==act)e.value=T[i]>0?mtNom(T[i]):"0"})}   // belum ada yang diketik: tampilkan angka tersimpan apa adanya
+ else auto.forEach(i=>{const e=els[i];T[i]=share;e.dataset.v=share;e.classList.add("ps-auto");if(e!==act)e.value=mtNom(share)});
  return{T,G,pin,np,bad,over,auto,total:T.reduce((a,b)=>a+b,0)};
 }
 function mtShow(c){
@@ -1266,7 +1267,7 @@ async function mtSave(){
  if(!c.auto.length&&Math.abs(c.total-c.G)>1)return mtErr("Total 12 bulan harus sama dengan total tahun. Kosongkan satu bulan.");
  const F=MTD.Fx,A=MTD.Ap,w=c.T.map((v,i)=>(v-F[i])/A*100),b=w.findIndex(v=>v<-1e-6);
  if(b>=0)return mtErr(MONTHS[b]+": total lebih kecil dari target bulanan LP yang diisi sendiri ("+mtFmt(F[b])+").");
- const r=w.map(v=>Math.max(0,Math.round(v*1e4)/1e4)),d=Math.round((100-r.reduce((a,x)=>a+x,0))*1e4)/1e4,mx=r.indexOf(Math.max(...r));r[mx]=Math.round((r[mx]+d)*1e4)/1e4;
+ const R8=1e11,r=w.map(v=>Math.max(0,Math.round(v*R8)/R8)),d=Math.round((100-r.reduce((a,x)=>a+x,0))*R8)/R8,mx=r.indexOf(Math.max(...r));r[mx]=Math.round((r[mx]+d)*R8)/R8;   // presisi tinggi agar angka yang diketik kembali persis sama
  const u=ultOf()||{income:0,siswa:0,fasus:0,cust:0,pic:""},btn=$("mfBtn");
  if(btn){btn.disabled=true;btn.textContent="Menyimpan…"}
  try{await persistPlans([ultPlanObj(S.year,u.pic,u,r)]);closeModal();toast("Pola bulanan tersimpan"+(DEMO?" (MODE DEMO: tidak masuk spreadsheet).":"."),"ok")}
