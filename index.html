@@ -14,6 +14,7 @@
 body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#1e1e1e;color:#222;overflow:hidden;font-size:14px}
 button,select,input{font:inherit}
 .hide{display:none!important}
+.pc.carry .pc-f>span:first-child{color:#7a5600;font-weight:600}
 .bt.dng{background:#fdecec;color:#a12a2a;box-shadow:none}.bt.dng:hover{background:#a12a2a;color:#fff}
 
 
@@ -1651,8 +1652,16 @@ function viewSummary(){
  <div class="card astn"><div class="ab ${T.bad?"bad":"ok"}">${P==="plan"?"—":T.bad}</div><div style="flex:1"><div class="hd" style="margin:0 0 4px">Daftar Laporan Aset</div>${P==="plan"?onlyA:`<div class="desc">${T.bad} aset berstatus Rusak dari ${T.assets} aset yang dilaporkan. Rincian per LP tersedia di detail Learning Point.</div>`}</div>${P==="plan"?"":`<button class="bt noprint" onclick="switchView('asset')">Buka Daftar Aset per LP</button>`}</div>
  <div class="noprint" style="margin-top:14px"><button class="bt w" onclick="window.print()">🖨 Cetak / Simpan PDF</button></div>`;
 }
-function actualCard(l,r,m){
+function carryCard(l,c,m){
+ const sub=`${esc(l.region)}${l.area?" · "+areaLbl(l.area):""}`,k=c.kipl,act=(k.mandatory.actual||0)+(k.mandiri.actual||0),siswa=sum(c.akademik.batches,b=>b.siswa),mo=MONTHS[c.month-1];
+ return`<article class="pc carry"><div class="pc-h"><div><h4 onclick="openLP('${l.id}')">${esc(l.name)}</h4><small>${sub}</small></div><span class="pill a">Data ${MON[c.month-1]}</span></div>
+  <div class="pc-inc"><small>Income actual (YTD s.d. ${mo})</small><b>${rp(act)}</b></div>
+  <div class="pc-st"><div><b>${nf(siswa)}</b><small>Siswa</small></div><div><b>${c.kesiswaan.batches.length}</b><small>Batch rekrut</small></div><div><b>${k.customers.length}</b><small>Customer</small></div><div><b>${nf(k.fasusUsed)}</b><small>Fasus</small></div></div>
+  <div class="pc-f"><span>Laporan ${MONTHS[m-1]} belum masuk · memakai laporan ${mo}</span><span class="pc-a"><button class="btn-s" type="button" onclick="openManualReport('${l.id}',${m})">+ Isi laporan</button></span></div></article>`;
+}
+function actualCard(l,r,m,c){
  const sub=`${esc(l.region)}${l.area?" · "+areaLbl(l.area):""}`;
+ if(!r&&c)return carryCard(l,c,m);
  if(!r)return`<article class="pc empty"><div class="pc-h"><div><h4>${esc(l.name)}</h4><small>${sub}</small></div><span class="pill r">Belum ada</span></div><div class="pc-none">Laporan ${MONTHS[m-1]} ${S.year} belum masuk.</div><button class="bt" type="button" onclick="openManualReport('${l.id}',${m})">+ Isi laporan</button></article>`;
  const k=r.kipl,mm=isMonthMode(),act=mm?actMonthInc(l.id,m,r):(k.mandatory.actual||0)+(k.mandiri.actual||0),siswa=sum(r.akademik.batches,b=>b.siswa),dt=String(r.updatedAt||"").slice(0,10);
  return`<article class="pc"><div class="pc-h"><div><h4 onclick="openLP('${l.id}')">${esc(l.name)}</h4><small>${sub}</small></div>${stPill(r.status)}</div>
@@ -1666,7 +1675,7 @@ function renderActualGrid(){
  document.querySelectorAll("#acSeg button").forEach(x=>x.classList.toggle("on",x.dataset.v===IQ.f));
  const rows=LPS.filter(l=>{const r=REP[l.id+"|"+m],st=r?r.status:"missing";return(!q||(l.name+" "+l.region).toLowerCase().includes(q))&&areaOk(l,IQ.a)&&(IQ.f==="all"||st===IQ.f)});
  const tb=$("actTbl");if(tb)tb.innerHTML=isMonthMode()?monthTable("actual",LPS.filter(l=>(!q||(l.name+" "+l.region).toLowerCase().includes(q))&&areaOk(l,IQ.a))):"";
- el.innerHTML=rows.length?rows.map(l=>actualCard(l,REP[l.id+"|"+m],m)).join(""):`<div class="ast-empty"><b>Tidak ada LP yang cocok</b>Ubah kata kunci atau filter.</div>`;
+ el.innerHTML=rows.length?rows.map(l=>actualCard(l,REP[l.id+"|"+m],m,isMonthMode()?null:latest(l.id,m))).join(""):`<div class="ast-empty"><b>Tidak ada LP yang cocok</b>Ubah kata kunci atau filter.</div>`;
 }
 function viewInput(){
  if(!isAdmin())return`<div class="card"><div class="hd">Akses ditolak</div><div class="desc">Hanya HO (Admin) yang dapat mengubah data.</div></div>`;
@@ -1674,7 +1683,9 @@ function viewInput(){
  const pill=f=>!f.report?'<span class="pill r">Ditolak</span>':f.dup?'<span class="pill n">Diganti file lain</span>':f.warnings.length?'<span class="pill a">Siap · '+f.warnings.length+' peringatan</span>':'<span class="pill g">Siap</span>';
  const notes=f=>(f.errors.length?`<ul class="msgs e">${f.errors.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:"")+(f.warnings.length?`<ul class="msgs w">${f.warnings.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:"")+(f.dup?'<ul class="msgs w"><li>LP + bulan yang sama muncul di file yang lebih baru; file ini dilewati.</li></ul>':"")+(f.overwrite&&f.report&&!f.dup?'<ul class="msgs w"><li>Akan menimpa laporan yang sudah ada untuk LP + bulan ini.</li></ul>':"");
  const reps=LPS.map(l=>REP[l.id+"|"+m]),sub=reps.filter(r=>r&&r.status==="submitted"),drf=reps.filter(r=>r&&r.status==="draft").length,miss=LPS.length-sub.length-drf;
- const pct=LPS.length?sub.length/LPS.length*100:0,inc=sum(LPS,l=>{const r=REP[l.id+"|"+m];return r&&r.status==="submitted"?(isMonthMode()?actMonthInc(l.id,m,r):incCum(r)):0}),sis=sum(sub,r=>sum(r.akademik.batches,b=>b.siswa));
+ const cur=l=>{if(!isMonthMode())return latest(l.id,m);const r=REP[l.id+"|"+m];return r&&r.status==="submitted"?r:null};
+ const carried=isMonthMode()?0:LPS.filter(l=>{const r=REP[l.id+"|"+m];return !(r&&r.status==="submitted")&&latest(l.id,m)}).length;
+ const pct=LPS.length?sub.length/LPS.length*100:0,inc=sum(LPS,l=>{const r=cur(l);return r?(isMonthMode()?actMonthInc(l.id,m,r):incCum(r)):0}),sis=sum(LPS,l=>{const r=cur(l);return r?sum(r.akademik.batches,b=>b.siswa):0});
  const up=`<details class="pl-up" ${UP.files.length||UP.msg?"open":""}><summary><span>⬆ Unggah banyak laporan dari Excel</span><small>untuk mengisi banyak LP sekaligus</small></summary>
   <div class="pl-upb"><div class="desc">Bagikan template ke setiap LP. LP mengisi kolom kuning (angka ACTUAL), lalu mengirim file ke HO. Plan tidak diisi di sini; HO mengaturnya di menu Plan. Satu file = satu LP untuk satu bulan. File dicek dulu sebelum disimpan.</div>
   <div class="pl-uprow fl"><button class="bt w" type="button" onclick="downloadTemplate('laporan')">⬇ Unduh Template_Laporan_LP.xlsx</button>
@@ -1690,10 +1701,10 @@ function viewInput(){
    <select class="fs" onchange="setVMMonth(this.value)">${Array.from({length:12},(_,i)=>`<option value="${i+1}" ${m===i+1?"selected":""}>${MONTHS[i]}</option>`).join("")}</select>
    ${vmSeg()}
    <div class="pl-act"><button class="bt" type="button" onclick="openManualReport()">+ Isi laporan</button><button class="bt w" type="button" onclick="downloadTemplate('laporan')">⬇ Template Excel</button></div>
-   <p>Actual adalah laporan bulanan tiap Learning Point. Isi langsung di aplikasi atau unggah template Excel. ${isMonthMode()?"Mode <b>Per bulan</b>: income = kenaikan kumulatif bulan ini dibanding laporan final sebelumnya.":"Mode <b>YTD</b>: income = angka kumulatif tahun berjalan sesuai laporan."}</p></div>
+   <p>Actual adalah laporan bulanan tiap Learning Point. Isi langsung di aplikasi atau unggah template Excel. ${isMonthMode()?"Mode <b>Per bulan</b>: income = kenaikan kumulatif bulan ini dibanding laporan final sebelumnya.":"Mode <b>YTD</b>: income = angka kumulatif tahun berjalan sesuai laporan. Bila laporan bulan terpilih belum masuk, YTD memakai laporan final terakhir sebelumnya (ditandai “Data …”)."}</p></div>
  <div class="pl-sum">
   <div class="pl-t ring"><div class="rg" style="--p:${pct};--c:${pct>=100?"#0b6b4f":"#0f8b8d"}"><b>${Math.round(pct)}%</b></div><div><small>LP sudah lapor ${MONTHS[m-1]}</small><b>${sub.length} <span>dari ${LPS.length}</span></b></div></div>
-  <div class="pl-t hl"><small>${isMonthMode()?"Total income actual "+MONTHS[m-1]+" (final)":"Total income actual (YTD, final)"}</small><b>${rp(inc)}</b></div>
+  <div class="pl-t hl"><small>${isMonthMode()?"Total income actual "+MONTHS[m-1]+" (final)":"Total income actual (YTD s.d. "+MONTHS[m-1]+", final)"}</small><b>${rp(inc)}</b>${carried?`<small style="margin-top:6px;font-weight:600;opacity:.85">${carried} LP memakai laporan bulan sebelumnya</small>`:""}</div>
   <div class="pl-t"><small>Total siswa reguler</small><b>${nf(sis)}</b></div>
   <div class="pl-t"><small>Draft · Belum lapor</small><b>${drf} <span>·</span> ${miss}</b></div></div>
  ${up}
