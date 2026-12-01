@@ -946,7 +946,7 @@ svg.lc{display:block;overflow:visible}
 .mt th:first-child{background:#eef6f7;z-index:3}
 .mt tbody tr.cl{cursor:pointer}.mt tbody tr.cl:hover td:first-child{background:#eef6f7}
 .mt tfoot td{font-weight:800;background:#eef6f7;border-top:2px solid #0b4f6c;position:sticky;bottom:0}
-.mt tfoot input.mt-ti{width:84px;max-width:100%;text-align:right;font:inherit;font-weight:800;color:#0c2b3a;border:1px solid #b9d3d8;border-radius:6px;padding:3px 6px;background:#fff}
+.mt tfoot input.mt-ti{width:128px;font-size:12px;max-width:100%;text-align:right;font:inherit;font-weight:800;color:#0c2b3a;border:1px solid #b9d3d8;border-radius:6px;padding:3px 6px;background:#fff}
 .mt tfoot input.mt-ti:focus{outline:2px solid #ffb703;border-color:#ffb703}
 .mt tfoot input.mt-ti.ps-auto{background:#eef6f7;color:#587482;font-style:italic;font-weight:600}
 .mt-ed{margin-top:10px;padding:10px 14px;background:#f2f8f8;border-radius:12px}
@@ -1212,7 +1212,7 @@ function monthTable(kind,lps){
  const body=D.map(d=>`<tr class="cl" onclick="openLP('${d.l.id}')"><td><b>${esc(d.l.name)}</b></td>${MON.map((_,i)=>cell(d.A[i],d.P[i])).join("")}${tot(sm(d.A),sm(d.P),d.A.some(v=>v!=null))}</tr>`).join("");
  let Fx=Array(12).fill(0),Ap=0;lps.forEach(l=>{const p=planOf(l.id);if(!p)return;const a=p.m_mandatory;if(a&&a.some&&a.some(v=>v>0)){for(let i=0;i<12;i++)Fx[i]+=Number(a[i])||0}else Ap+=(p.mandatory||0)+(p.mandiri||0)});
  const G=D.reduce((t,d)=>t+sm(d.P),0),edit=kind==="plan"&&sel==="mand"&&isAdmin()&&Ap>0&&lps.length===LPS.length;
- const feCell=i=>{const v=D.reduce((t,d)=>t+d.P[i],0);return`<td><input class="mt-ti" inputmode="text" autocomplete="off" aria-label="Total ${MON[i]}" data-v="${v}" value="${v>0?mtFmt(v):"0"}" onfocus="this.select()"></td>`};
+ const feCell=i=>{const v=D.reduce((t,d)=>t+d.P[i],0);return`<td><input class="mt-ti" inputmode="text" autocomplete="off" aria-label="Total ${MON[i]}" data-v="${v}" value="${v>0?mtNom(v):"0"}" onfocus="this.select()"></td>`};
  const foot=edit?`<tr><td>Total ${D.length} LP</td>${MON.map((_,i)=>feCell(i)).join("")}<td><b id="mtTot">${G>0?rs(G):"—"}</b></td></tr>`:`<tr><td>Total ${D.length} LP</td>${MON.map((_,i)=>cell(D.some(d=>d.A[i]!=null)?D.reduce((t,d)=>t+(d.A[i]||0),0):null,D.reduce((t,d)=>t+d.P[i],0))).join("")}${tot(D.reduce((t,d)=>t+sm(d.A),0),D.reduce((t,d)=>t+sm(d.P),0),D.some(d=>d.A.some(v=>v!=null)))}</tr>`;
  const ttl={plan:"Target income per bulan",actual:"Income actual per bulan",achv:"Capaian per bulan"}[kind]+(pick?" · "+TLBL[sel]:"");
  const note={plan:"Target bulanan dari isian bulanan; bila tidak diisi, target tahunan × pola bulanan Plan Utama (rata ÷ 12 bila belum diatur).",actual:"Actual bulanan = kenaikan kumulatif dibanding laporan final sebelumnya. “—” = belum ada laporan final bulan itu.",achv:"Capaian = actual bulan itu ÷ target bulan itu. Baris Total = actual semua LP ÷ target semua LP. Kolom terakhir = actual YTD ÷ target setahun penuh."}[kind];
@@ -1222,21 +1222,22 @@ function monthTable(kind,lps){
 /* ===== Edit TOTAL per bulan (Target Mandatory HO): ketik sebagian bulan, sisanya otomatis =====
    Hasilnya disimpan sebagai Pola bulanan di Plan Utama. LP yang punya target bulanan sendiri tidak berubah. */
 const mtFmt=n=>{const a=Math.abs(n);return a>=1e9?String(Math.round(n/1e7)/100).replace(".",",")+" M":a>=1e6?String(Math.round(n/1e5)/10).replace(".",",")+" Jt":nf(n)};
+const mtNom=n=>nf(Math.round(n));
 const mtInputs=()=>[...document.querySelectorAll("#mtPlan .mt-ti")];
 function mtCalc(){
  const t=$("mtPlan");if(!t)return null;
  const G=+t.dataset.g,els=mtInputs(),act=document.activeElement,T=Array(12).fill(0),auto=[];let pin=0,np=0,bad=-1;
  els.forEach((e,i)=>{
-  if(e.dataset.pin==="1"){const n=parseRp(e.value);if(!isNaN(n)&&n>=0){T[i]=n;pin+=n;np++;e.classList.remove("ps-auto");e.dataset.v=n}else bad=i;return}
+  if(e.dataset.pin==="1"){const n=parseRp(e.value);if(!isNaN(n)&&(n===0||n>=1e6)){T[i]=n;pin+=n;np++;e.classList.remove("ps-auto");e.dataset.v=n}else bad=i;return}
   auto.push(i);
  });
  const rem=G-pin,over=rem<-1,share=auto.length&&!over?Math.max(0,rem)/auto.length:0;
- auto.forEach(i=>{const e=els[i];T[i]=share;e.dataset.v=share;if(np)e.classList.add("ps-auto");if(e!==act)e.value=mtFmt(share)});
+ auto.forEach(i=>{const e=els[i];T[i]=share;e.dataset.v=share;if(np)e.classList.add("ps-auto");if(e!==act)e.value=mtNom(share)});
  return{T,G,pin,np,bad,over,auto,total:T.reduce((a,b)=>a+b,0)};
 }
 function mtShow(c){
  const tot=$("mtTot"),el=$("mtSum");if(!c)return;if(tot)tot.textContent=mtFmt(c.total);if(!el)return;
- if(c.bad>=0)el.textContent="⚠ "+MONTHS[c.bad]+": angka tidak terbaca. Contoh yang benar: 1 M, 1,8 M, 800 jt.";
+ if(c.bad>=0)el.textContent="⚠ "+MONTHS[c.bad]+": angka tidak terbaca atau terlalu kecil. Tulis lengkap (mis. 1.000.000.000) atau pakai satuan: 1 M, 1,8 M, 800 jt.";
  else if(c.over)el.textContent="⚠ Bulan yang Anda isi ("+mtFmt(c.pin)+") sudah melebihi total tahun ("+mtFmt(c.G)+"); bulan lain jadi 0.";
  else if(!c.np)el.textContent="Ubah angka di baris Total. Bulan lain terisi otomatis dari sisa total tahun.";
  else if(!c.auto.length)el.textContent=Math.abs(c.total-c.G)>1?"⚠ Total 12 bulan "+mtFmt(c.total)+" tidak sama dengan total tahun "+mtFmt(c.G)+". Kosongkan satu bulan agar menyesuaikan otomatis.":"Total 12 bulan "+mtFmt(c.total)+" ✓ sama dengan total tahun.";
