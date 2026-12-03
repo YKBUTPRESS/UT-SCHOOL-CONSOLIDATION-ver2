@@ -621,6 +621,9 @@ svg.lc{display:block;overflow:visible}
 
 /* ================= REDESIGN v7 · aksen warna terkendali ================= */
 .phint{font-size:12px;font-weight:600;color:#667085}.mapbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px}
+#mcard.mp-theme .tw{max-height:none;height:auto;flex:none;overflow-x:auto;overflow-y:hidden}
+#mcard.mp-theme .t th,#mcard.mp-theme .mt th{position:static}
+#mcard.mp-theme .mt tfoot td{position:static}
 .late{display:inline-flex;align-items:center;padding:5px 12px;border-radius:999px;background:#fdf0cf;color:#7a5600;font-size:12px;font-weight:700}
 /* kartu pilar: garis warna di atas + label berwarna */
 .pillars>*:nth-child(1){--pc:#f5a800}.pillars>*:nth-child(2){--pc:#3f6fb5}.pillars>*:nth-child(3){--pc:#2f8f5b}
@@ -1403,7 +1406,7 @@ function foldIncome(reps,plans){
 /* Plan = target TAHUNAN apa adanya (tidak dibagi per bulan). Parameter m dipertahankan agar pemanggil lama tetap jalan. */
 function planYTD(p,kind,m){return p[kind]||0}
 function bPlan(id,b){const pl=planOf(id);if(!pl)return b.siswaPlan||0;const k=batchKey(b.name),m=pl.batches.find(x=>batchKey(x.name)===k);return m?m.siswa:0}
-function pInc(id,x){const pl=planOf(id);return pl?planYTD(pl,"mandiri",x.month)+planYTD(pl,"mandatory",x.month):x.kipl.mandiri.plan+x.kipl.mandatory.plan}
+function pInc(id,x){const pl=planOf(id);return pl?planYTD(pl,"mandiri",x.month)+planYTD(pl,"mandatory",x.month)+(S.view==="achv"?0:(Number(pl.secondary)||0)):x.kipl.mandiri.plan+x.kipl.mandatory.plan}
 function yearList(){
  const ys=[CONFIG.YEAR,new Date().getFullYear(),S.year,...YEARS,...Object.keys(YR).map(Number)].filter(y=>y>=2000&&y<=2100);
  const lo=Math.max(2000,Math.min(...ys)-1),hi=Math.min(2100,Math.max(...ys)+1),out=[];
@@ -1548,7 +1551,17 @@ function perTitle(){
 }
 function asOfTxt(){if(!dashOn())return MONTHS[S.month-1];const sp=perSpec();return sp.k==="all"?"tahun "+S.year:sp.k==="range"?monthsTxt(sp.a,sp.b):MONTHS[sp.a-1]}
 const planHead=()=>{if(!dashOn())return"Plan tahunan";const k=perSpec().k;return k==="month"||k==="range"?"Plan "+perShort():"Plan tahunan"};
-const planInc=(pl,a,b)=>{let t=0;for(let i=a;i<=b;i++)t+=planMonth(pl,i);return t};
+const planTot=(pl,m)=>planMonth(pl,m)+planMonth(pl,m,"sec");   // Mandatory (HO) + Mandiri (LP), sama dengan "Total Plan" di halaman Plan
+const planInc=(pl,a,b)=>{let t=0;for(let i=a;i<=b;i++)t+=planTot(pl,i);return t};
+/* Plan tahunan di dashboard/ringkasan = Mandatory (HO) + Mandiri (LP). Achievement tetap memisahkan keduanya sendiri, jadi tidak lewat sini. */
+function withSec(o,lp){
+ const pl=planOf(lp.id),sec=pl?Number(pl.secondary)||0:0;
+ if(!(sec>0))return o;
+ o.planAll=(o.planAll||0)+sec;
+ if(o.rep||S.pa!=="actual"){o.plan=(o.plan||0)+sec;o.mandt={...o.mandt,plan:(o.mandt.plan||0)+sec}}
+ if(o.rep)o.achv=pc(o.actual,o.plan);
+ return o;
+}
 function periodFrac(a,b){const sw=seasonW(S.year);let f=0;for(let i=a;i<=b;i++)f+=sw?sw[i-1]:1/12;return f}
 function hoFrac(){
  if(!dashOn())return 1;const sp=perSpec();if(sp.k==="ytd"||sp.k==="all")return 1;
@@ -1562,18 +1575,18 @@ function legacyPlanMonth(id,m){
 }
 function metrics(lp,m){
  if(m===undefined)m=S.month;
- if(!dashOn())return metrics0(lp,m);
+ if(!dashOn())return S.view==="summary"?withSec(metrics0(lp,m),lp):metrics0(lp,m);
  const sp=perSpec(),pl=planOf(lp.id);
  if(S.pa==="plan"){
-  if(sp.k==="all")return metrics0(lp,12);
+  if(sp.k==="all")return withSec(metrics0(lp,12),lp);
   const o=metrics0(lp,sp.b);
   if(pl){const v=planInc(pl,sp.a,sp.b);o.plan=v;o.planAll=v;o.mand={...o.mand,plan:0};o.mandt={...o.mandt,plan:v}}
   else{const f=periodFrac(sp.a,sp.b);o.plan*=f;o.planAll*=f;o.mand={...o.mand,plan:(o.mand.plan||0)*f};o.mandt={...o.mandt,plan:(o.mandt.plan||0)*f}}   // tanpa Plan tahunan (data lama/demo): bagi sesuai pola bulanan
   return o;
  }
- if(sp.k==="ytd")return metrics0(lp,m);
+ if(sp.k==="ytd")return withSec(metrics0(lp,m),lp);
  /* Bulan: hanya laporan FINAL bulan itu; actual = kenaikan kumulatif dibanding laporan final sebelumnya */
- const mm=sp.a,cur=REP[lp.id+"|"+mm],ok=!!(cur&&cur.status==="submitted"),o=metrics0(lp,mm),pM=pl?planMonth(pl,mm):legacyPlanMonth(lp.id,mm);
+ const mm=sp.a,cur=REP[lp.id+"|"+mm],ok=!!(cur&&cur.status==="submitted"),o=metrics0(lp,mm),pM=pl?planTot(pl,mm):legacyPlanMonth(lp.id,mm);
  if(!ok){
   const hp=pl&&S.pa!=="actual";
   return{lp,status:curStatus(lp.id,mm),rep:null,stale:false,nb:0,batchMonth:null,ast:o.ast,astMonth:o.astMonth,assetN:o.assetN,bad:o.bad,
