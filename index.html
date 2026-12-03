@@ -2347,49 +2347,85 @@ function lpPdfHtml(id){
  const lp=LPS.find(l=>l.id===id);if(!lp)return"";
  const m=(S.view==="input"||S.view==="achv")?actMonth():S.month,r=latest(id,m),pl=planOf(id),k=r?r.kipl:null;
  const mand=pl?(pl.mandatory||0)+(pl.mandiri||0):(r?r.kipl.mandatory.plan+r.kipl.mandiri.plan:0),mdi=pl?(pl.secondary||0):0,tot=mand+mdi;
- const act=r?incCum(r):0,pTot=pc(act,tot),pMan=pc(act,mand);
+ const act=r?incCum(r):0,pTot=pc(act,tot),pMan=pc(act,mand),cl=p=>Math.max(0,Math.min(100,p||0));
  const per=r?MONTHS[r.month-1]+" "+S.year:MONTHS[m-1]+" "+S.year;
  const pb=n=>pl?(pl.batches||[]).find(b=>batchKey(b.name)===batchKey(n)):null;
- const li=(l,v,p)=>`<li><span>${l}</span><b>${v}</b>${p!=null&&p!==""?`<em>plan ${p}</em>`:""}</li>`;
- const rek=r?r.kesiswaan.batches:[],reg=r?r.akademik.batches:[],bin=r&&r.kesiswaan.bintalsik;
- const rekH=rek.length?rek.map(b=>{const p=pb(b.name);return`<div class="bt"><h4>${esc(b.name)}</h4><ul>${li("Seleksi",nf(b.seleksi),p&&p.seleksi?nf(p.seleksi):"")}${li("Psikotes",nf(b.psikotes),p&&p.psikotes?nf(p.psikotes):"")}${li("Interview",nf(b.interview),p&&p.interview?nf(p.interview):"")}${li("MCU",nf(b.mcu),p&&p.mcu?nf(p.mcu):"")}</ul></div>`}).join(""):'<p class="nd">Belum ada data rekrutmen.</p>';
- const regH=reg.length?reg.map(b=>{const p=pb(b.name),sp=p?p.siswa:(b.siswaPlan||0);return`<div class="bt"><h4>${esc(b.name)}</h4><ul>${li("Kelas",nf(b.kelas),p&&p.kelas?nf(p.kelas):"")}${li("Siswa",nf(b.siswa),sp?nf(sp):"")}${li("Lokasi OJT",nf(b.ojt),"")}</ul></div>`}).join(""):(pl&&pl.batches.length?pl.batches.map(b=>`<div class="bt"><h4>${esc(b.name)} <small>(plan)</small></h4><ul>${li("Kelas","—",nf(b.kelas))}${li("Siswa","—",nf(b.siswa))}</ul></div>`).join(""):'<p class="nd">Belum ada data reguler.</p>');
- const csr=r?r.akademik.csr:null;
- const left=`<h2>Kesiswaan</h2><h3>Rekrutmen &amp; MCU</h3>${rekH}${bin?`<h3>Bintalsik${bin.lokasi?" · "+esc(bin.lokasi):""}</h3><div class="bt"><ul>${li("Seleksi",nf(bin.seleksi),"")}${li("Psikotes",nf(bin.psikotes),"")}${li("Interview",nf(bin.interview),"")}${li("MCU",nf(bin.mcu),"")}</ul></div>`:""}<h3>Regular</h3>${regH}${csr&&(csr.program||csr.sekolah||csr.peserta)?`<h3>Program CSR</h3><div class="bt"><ul>${li("Program",nf(csr.program),"")}${li("Sekolah / PT",nf(csr.sekolah),"")}${li("Peserta",nf(csr.peserta),"")}</ul></div>`:""}`;
- const fU=k?k.fasusUsed:0,fP=pl?pl.fasus:(k?k.fasusPlan:0),cu=k?k.customers.length:0;
- const right=`<h2>Income</h2><div class="inc"><div><small>Plan Mandatory (HO)</small><b>${rp(mand)}</b></div><div><small>Plan Mandiri (LP)</small><b>${mdi>0?rp(mdi):"—"}</b></div><div class="tot"><small>Total Plan</small><b>${rp(tot)}</b></div><div class="act"><small>Actual YTD s.d. ${esc(per)}</small><b>${r?rp(act):"Belum lapor"}</b></div></div>
-  ${r&&tot>0?`<div class="bar"><i style="width:${Math.min(100,pTot||0)}%;background:${band(pTot)}"></i></div><p class="cap">Capaian ${fp(pTot)} dari total plan${mand>0&&mdi>0?" · "+fp(pMan)+" dari Mandatory":""}</p>`:""}
-  <h3>Lainnya</h3><ul class="oth">${li("New customer / project",nf(cu),pl&&pl.cust?nf(pl.cust):"")}${li("Fasus NT UTS terpakai",nf(fU),fP?nf(fP):"")}</ul>`;
- const pic=(r&&r.pic)||(pl&&pl.pic)||"—";
+ const tile=(v,l,c)=>`<div class="tl" style="--c:${c}"><b>${v}</b><span>${l}</span></div>`;
+ const ring=(p,c,sz)=>`<div class="rg" style="--p:${cl(p)};--c:${c};--s:${sz||64}px"><b>${p==null?"—":Math.round(p)+"%"}</b></div>`;
+ const fnl=(L,V,P,cap)=>{const top=V[0]||1;return`<div class="fn">${cap?`<h5>${cap}</h5>`:""}${L.map((l,i)=>{const w=i?Math.max(46,Math.min(100,V[i]/top*100||46)):100;return`<div class="fb k${i}" style="width:${w}%"><span>${l}</span><b>${nf(V[i])}</b><em>${P&&P[i]?"plan "+nf(P[i]):(i&&V[i-1]?fp(pc(V[i],V[i-1])):"")}</em></div>`}).join("")}</div>`};
+ const FL=["Seleksi","Psikotes","Interview","MCU"];
+ const rek=r?r.kesiswaan.batches:[],reg=r?r.akademik.batches:[],bin=r&&r.kesiswaan.bintalsik,csr=r?r.akademik.csr:null;
+ let rekH=rek.map(b=>{const p=pb(b.name);return fnl(FL,[b.seleksi,b.psikotes,b.interview,b.mcu],p?[p.seleksi,p.psikotes,p.interview,p.mcu]:null,"Rekrutmen &amp; MCU · "+esc(b.name))}).join("");
+ if(!rekH&&pl){rekH=(pl.batches||[]).filter(b=>b.seleksi||b.psikotes||b.interview||b.mcu).map(b=>fnl(FL,[b.seleksi,b.psikotes,b.interview,b.mcu],null,"Rekrutmen &amp; MCU · "+esc(b.name)+" (plan)")).join("")}
+ if(!rekH)rekH='<p class="nd">Belum ada data rekrutmen.</p>';
+ let regH=reg.map(b=>{const p=pb(b.name),sp=p?p.siswa:(b.siswaPlan||0),pp=pc(b.siswa,sp);return`<div class="bc">${ring(pp,band(pp),70)}<div class="bi"><h4>${esc(b.name)}</h4><small>${nf(b.siswa)} dari ${nf(sp)} siswa</small><div class="tg">${tile(nf(b.kelas),"Kelas","#f5a800")}${tile(nf(b.ojt),"Lokasi OJT","#7b61c9")}</div></div></div>`}).join("");
+ if(!regH&&pl)regH=(pl.batches||[]).map(b=>`<div class="bc">${ring(null,"#cbd0d6",70)}<div class="bi"><h4>${esc(b.name)} <i>plan</i></h4><small>${planPeriod(b)}</small><div class="tg">${tile(nf(b.siswa),"Plan siswa","#2f8f5b")}${tile(nf(b.kelas),"Plan kelas","#f5a800")}</div></div></div>`).join("");
+ if(!regH)regH='<p class="nd">Belum ada data reguler.</p>';
+ const binH=bin?`<div class="sc"><h3>Bintalsik${bin.lokasi?" · "+esc(bin.lokasi):""}</h3><div class="tg4">${tile(nf(bin.seleksi),"Seleksi","#f5a800")}${tile(nf(bin.psikotes),"Psikotes","#f5a800")}${tile(nf(bin.interview),"Interview","#f5a800")}${tile(nf(bin.mcu),"MCU","#2f8f5b")}</div></div>`:"";
+ const csrH=csr&&(csr.program||csr.sekolah||csr.peserta)?`<div class="sc"><h3>Program CSR</h3><div class="tg">${tile(nf(csr.program),"Program","#2f8f5b")}${tile(nf(csr.sekolah),"Sekolah / PT","#3f6fb5")}${tile(nf(csr.peserta),"Peserta","#f5a800")}</div></div>`:"";
+ const fU=k?k.fasusUsed:0,fP=pl?pl.fasus:(k?k.fasusPlan:0),cu=k?k.customers.length:0,cP=pl?pl.cust:0,fo=pc(fU,fP);
+ const pic=(r&&r.pic)||(pl&&pl.pic)||"—",ini=esc(String(pic).trim().charAt(0).toUpperCase()||"?");
+ const hb=r?(tot>0?pTot:null):null;
  return`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>UTSchool_${esc(lp.name.replace(/\W+/g,"_"))}_${S.year}</title><style>
-@page{size:A4 landscape;margin:12mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-body{margin:0;font:12px/1.4 'Manrope','Segoe UI',Arial,sans-serif;color:#15191e}
-.pg{height:186mm;display:flex;flex-direction:column;position:relative}
-header{text-align:center;padding-bottom:10px;border-bottom:4px solid #f5a800;margin-bottom:14px}
-header .br{font:800 26px 'Bricolage Grotesque','Segoe UI',Arial,sans-serif;letter-spacing:.5px}
-header .lp{font:700 20px 'Bricolage Grotesque','Segoe UI',Arial,sans-serif;margin-top:2px}
-header p{margin:2px 0 0;color:#5b6670;font-size:11.5px}
-.cols{display:grid;grid-template-columns:1.25fr 1fr;gap:26px;flex:1}
-.col{background:#f2f4f6;border-radius:16px;padding:16px 20px}
-h2{font:800 22px 'Bricolage Grotesque','Segoe UI',Arial,sans-serif;margin:0 0 6px;padding-left:10px;border-left:5px solid #f5a800}
-.col.r h2{text-align:right;padding:0 10px 0 0;border:0;border-right:5px solid #f5a800}
-h3{font-size:13px;margin:12px 0 4px;color:#5b6670;text-transform:uppercase;letter-spacing:.04em}
-h4{font-size:13px;margin:0 0 3px}h4 small{font-weight:500;color:#5b6670}
-.bt{background:#fff;border-radius:10px;padding:8px 12px;margin-bottom:6px}
-ul{margin:0;padding:0;list-style:none}li{display:flex;gap:8px;align-items:baseline;padding:2px 0;border-bottom:1px dashed #e3e8ee}li:last-child{border:0}
-li::before{content:"•";color:#f5a800;font-weight:900}li span{flex:1}li b{font-weight:800}li em{font-style:normal;color:#5b6670;font-size:11px;min-width:70px;text-align:right}
-.nd{color:#8d99a5;margin:2px 0}
-.inc{display:grid;gap:6px;text-align:right}.inc>div{background:#fff;border-radius:10px;padding:8px 14px}
-.inc small{display:block;color:#5b6670;font-weight:600;font-size:11px}.inc b{font:800 19px 'Bricolage Grotesque','Segoe UI',Arial,sans-serif}
-.inc .tot{background:#fdf0cf}.inc .act{background:#15191e;color:#fff}.inc .act small{color:#aab4be}.inc .act b{color:#f5a800;font-size:22px}
-.bar{height:9px;border-radius:9px;background:#e4e8ec;overflow:hidden;margin-top:10px}.bar i{display:block;height:100%}
-.cap{margin:4px 0 0;text-align:right;font-weight:700;font-size:11.5px}
-.oth{background:#fff;border-radius:10px;padding:6px 12px}
-.pic{position:absolute;right:0;bottom:0;text-align:right}.pic small{display:block;color:#5b6670;font-size:10.5px}.pic b{font:800 17px 'Bricolage Grotesque','Segoe UI',Arial,sans-serif}
-.ft{position:absolute;left:0;bottom:0;color:#8d99a5;font-size:10px}
-</style></head><body><div class="pg"><header><div class="br">UT SCHOOL</div><div class="lp">${esc(lp.name)}</div><p>${esc(lp.region)}${lp.area?" · "+areaLbl(lp.area):""} · ${r?"data laporan "+esc(per):"belum ada laporan"} · Plan ${S.year}</p></header>
-<div class="cols"><section class="col">${left}</section><section class="col r">${right}</section></div>
-<div class="ft">Dibuat ${esc(new Date().toLocaleString("id-ID"))} · Yayasan Karya Bakti United Tractors</div><div class="pic"><small>Nama PIC</small><b>${esc(pic)}</b></div></div></body></html>`;
+@page{size:A4 landscape;margin:9mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+:root{--ink:#15191e;--mu:#5b6670;--soft:#f2f4f6;--y:#f5a800;--b:#3f6fb5;--g:#2f8f5b}
+body{margin:0;font:11.5px/1.35 'Manrope','Segoe UI',Arial,sans-serif;color:var(--ink)}
+.pg{height:192mm;display:flex;flex-direction:column;gap:11px}
+.hero{position:relative;overflow:hidden;border-radius:26px;color:#fff;padding:20px 30px;display:flex;justify-content:space-between;align-items:center;gap:20px;background:radial-gradient(circle at 100% 0,#f5a800 0 95px,transparent 96px),radial-gradient(circle at 12% 130%,#3f6fb566 0,transparent 55%),linear-gradient(135deg,#1d252d,#0f1317)}
+.hero small.e{color:var(--y);font-weight:800;letter-spacing:.14em;font-size:10px}
+.hero h1{font:800 38px/1.05 'Bricolage Grotesque','Segoe UI',Arial,sans-serif;letter-spacing:-1.2px;margin:5px 0 9px}
+.chp{display:flex;gap:6px;flex-wrap:wrap}.chp span{background:#ffffff1c;border-radius:99px;padding:3px 12px;font-weight:700;font-size:10.5px}
+.hero .rg{--s:92px;margin-right:34px}.hero .rg::before{background:#1b2229}.hero .rg b{color:#fff;font-size:22px}
+.hc{text-align:center}.hc small{display:block;margin-top:5px;color:#aab4be;font-weight:700;font-size:10px;margin-right:34px}
+.cols{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;flex:1;min-height:0}
+.card{border-radius:22px;background:#fff;box-shadow:0 0 0 1px #e3e8ee;padding:16px 18px;position:relative;overflow:hidden}
+.card.k{box-shadow:inset 0 5px 0 var(--y),0 0 0 1px #e3e8ee;background:linear-gradient(180deg,#fff4d6,#fff 110px)}
+.card.i{box-shadow:inset 0 5px 0 var(--g),0 0 0 1px #e3e8ee;background:linear-gradient(180deg,#e0f2e8,#fff 110px)}
+.lbl{display:inline-block;border-radius:99px;padding:4px 16px;font:800 12px 'Bricolage Grotesque','Segoe UI',Arial,sans-serif;letter-spacing:.06em;margin:4px 0 8px}
+.k .lbl{background:var(--y);color:var(--ink)}.i .lbl{background:var(--g);color:#fff}
+h3{font:800 11px 'Manrope',Arial,sans-serif;text-transform:uppercase;letter-spacing:.07em;color:var(--mu);margin:9px 0 5px}
+h4{font:700 13px 'Bricolage Grotesque','Segoe UI',Arial,sans-serif;margin:0}h4 i{font:700 9px Arial;background:var(--soft);border-radius:9px;padding:1px 7px;color:var(--mu);font-style:normal}
+h5{margin:0 0 4px;font-size:11px;font-weight:800;color:var(--mu)}
+.fn{margin:3px 0 7px;display:flex;flex-direction:column;align-items:center;gap:3px}
+.fb{display:flex;align-items:baseline;gap:8px;border-radius:11px;padding:5px 13px;color:var(--ink)}
+.fb span{flex:1;font-weight:700;font-size:11px}.fb b{font:800 15px 'Bricolage Grotesque',Arial,sans-serif}.fb em{font-style:normal;font-size:9.5px;font-weight:800;opacity:.75;min-width:52px;text-align:right}
+.k0{background:#fbd774}.k1{background:#f5b93a}.k2{background:#e39a12;color:#fff}.k3{background:#b87400;color:#fff}
+.bc{display:flex;gap:13px;align-items:center;background:#fff;border-radius:16px;padding:9px 12px;margin-bottom:6px;box-shadow:0 0 0 1px #eef1f5}
+.bi{flex:1;min-width:0}.bi small{color:var(--mu);font-weight:600;font-size:10.5px}
+.tg{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:5px}.tg4{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.tl{border-radius:11px;padding:6px 9px;background:#f4f6f8;background:color-mix(in srgb,var(--c) 12%,#fff);border:1px solid color-mix(in srgb,var(--c) 22%,#fff)}
+.tl b{display:block;font:800 17px/1 'Bricolage Grotesque',Arial,sans-serif;color:color-mix(in srgb,var(--c) 60%,#10151a)}.tl span{display:block;margin-top:3px;font-size:9.5px;font-weight:700;color:var(--mu)}
+.rg{--s:64px;position:relative;flex:none;width:var(--s);height:var(--s);border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p)*1%),#e4e9ee 0)}
+.rg::before{content:"";position:absolute;inset:calc(var(--s)*.13);border-radius:50%;background:#fff}.rg b{position:relative;font:800 calc(var(--s)*.24) 'Bricolage Grotesque',Arial,sans-serif}
+.nd{color:#8d99a5;margin:2px 0 6px;background:var(--soft);border-radius:11px;padding:8px 12px;border:1px dashed #cfd6dd}
+.inc{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.ib{border-radius:16px;padding:10px 13px;background:#fff;box-shadow:0 0 0 1px #e3e8ee}.ib small{display:block;color:var(--mu);font-weight:700;font-size:10px}.ib b{display:block;margin-top:2px;font:800 19px/1.1 'Bricolage Grotesque',Arial,sans-serif;letter-spacing:-.5px}
+.ib.m{background:#e6eefb;box-shadow:none}.ib.m b{color:#2c4f86}.ib.d{background:#ebe8f8;box-shadow:none}.ib.d b{color:#4b3f94}
+.ib.t{background:#fdf0cf;box-shadow:none}.ib.t b{color:#7a5600}
+.ib.a{grid-column:1/-1;background:var(--ink);color:#fff;display:flex;justify-content:space-between;align-items:center;box-shadow:none;padding:12px 16px}
+.ib.a small{color:#aab4be}.ib.a b{color:var(--y);font-size:26px}.ib.a .rg::before{background:var(--ink)}.ib.a .rg b{color:#fff;font-size:13px}
+.bar{height:10px;border-radius:99px;background:#e4e8ec;overflow:hidden;margin:10px 0 3px}.bar i{display:block;height:100%;border-radius:99px}
+.cap{margin:0;font-size:10.5px;font-weight:700;color:var(--mu)}
+.oth{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.oc{display:flex;align-items:center;gap:11px;background:var(--soft);border-radius:16px;padding:9px 12px}.oc b{display:block;font:800 18px/1 'Bricolage Grotesque',Arial,sans-serif}.oc small{display:block;color:var(--mu);font-weight:700;font-size:9.5px;margin-top:2px}
+.ft{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.ft small{color:#8d99a5;font-size:9.5px}
+.pic{display:flex;align-items:center;gap:10px;background:var(--ink);color:#fff;border-radius:99px;padding:5px 20px 5px 6px}
+.pic i{width:34px;height:34px;border-radius:50%;background:var(--y);color:var(--ink);display:grid;place-items:center;font:800 15px 'Bricolage Grotesque',Arial,sans-serif;font-style:normal}
+.pic small{display:block;color:#aab4be;font-size:9px;font-weight:700}.pic b{font:700 14px 'Bricolage Grotesque',Arial,sans-serif}
+</style></head><body><div class="pg">
+<div class="hero"><div><small class="e">UT SCHOOL · KONSOLIDASI ${S.year}</small><h1>${esc(lp.name)}</h1><div class="chp"><span>${esc(lp.region)}</span>${lp.area?`<span>${areaLbl(lp.area)}</span>`:""}<span>${r?"Data laporan "+esc(per):"Belum ada laporan"}</span></div></div>
+<div class="hc">${ring(hb,hb==null?"#cbd0d6":band(hb),92)}<small>Capaian income</small></div></div>
+<div class="cols">
+<section class="card k"><span class="lbl">KESISWAAN</span>${rekH}${binH}<div class="sc"><h3>Regular</h3>${regH}</div>${csrH}</section>
+<section class="card i"><span class="lbl">INCOME</span>
+ <div class="inc"><div class="ib m"><small>Plan Mandatory (HO)</small><b>${rp(mand)}</b></div><div class="ib d"><small>Plan Mandiri (LP)</small><b>${mdi>0?rp(mdi):"—"}</b></div><div class="ib t"><small>Total Plan</small><b>${rp(tot)}</b></div><div class="ib" style="background:var(--soft);box-shadow:none"><small>Gap</small><b>${r&&tot>0?rp(tot-act):"—"}</b></div>
+ <div class="ib a"><div><small>Actual YTD s.d. ${esc(per)}</small><b>${r?rp(act):"Belum lapor"}</b></div></div></div>
+ ${r&&tot>0?`<div class="bar"><i style="width:${cl(pTot)}%;background:${band(pTot)}"></i></div><p class="cap">${fp(pTot)} dari total plan${mand>0&&mdi>0?" · "+fp(pMan)+" dari Mandatory saja":""}</p>`:""}
+ <h3>Lainnya</h3><div class="oth"><div class="oc">${ring(cP?pc(cu,cP):null,"#7b61c9",46)}<div><b>${nf(cu)}${cP?" / "+nf(cP):""}</b><small>New customer / project</small></div></div><div class="oc">${ring(fP?fo:null,"#2f8f5b",46)}<div><b>${nf(fU)}${fP?" / "+nf(fP):""}</b><small>Fasus NT UTS terpakai</small></div></div></div>
+</section></div>
+<div class="ft"><small>Dibuat ${esc(new Date().toLocaleString("id-ID"))} · Yayasan Karya Bakti United Tractors</small><div class="pic"><i>${ini}</i><div><small>Nama PIC</small><b>${esc(pic)}</b></div></div></div>
+</div></body></html>`;
 }
 function exportLPPdf(id){
  let html;try{html=lpPdfHtml(id)}catch(e){toast("Gagal menyusun PDF: "+e.message,"err");return}
