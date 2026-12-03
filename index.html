@@ -1129,7 +1129,7 @@ const PA_LABEL={both:"Plan vs Actual",plan:"Plan",actual:"Actual"};
 const MONTHS=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
 const MON=MONTHS.map(m=>m.slice(0,3));
 const REGIONS=["Sumatera","Jawa","NTB","Kalimantan","Sulawesi","Papua & Maluku"];
-const AREAS=["I","II","III","HO"],areaLbl=a=>a?(a==="HO"?"HO":"Area "+a):"Belum diatur";
+const AREAS=["I","II","III","HO"],AREA_ORD=["HO","I","II","III",""],areaLbl=a=>a?(a==="HO"?"HO":"Area "+a):"Belum diatur";
 const AREA_DEMO={"Jakarta":"HO","Tanjung Enim":"I","Pekanbaru":"I","Palembang":"I","Lampung":"I","Medan":"I","Makassar":"II","Manado":"II","Sorong":"II","Jayapura":"II","Semarang":"II","Surabaya":"II","Timika":"II","Samarinda":"III","Tanjung Redeb":"III","Banjarmasin":"III","Tanjung":"III","Sangatta":"III","Balikpapan":"III","Satui":"III","Batukajang":"III","Muaralawa":"III"};
 const REG_COL={Sumatera:"#3f6fb5",Jawa:"#f97316",NTB:"#7b61c9",Kalimantan:"#14b8a6",Sulawesi:"#ec4899","Papua & Maluku":"#64748b"};
 const REGION_CENTER={Sumatera:[-0.5,102],Jawa:[-7.3,110],NTB:[-8.6,116.8],Kalimantan:[-1.5,116],Sulawesi:[-2.5,121],"Papua & Maluku":[-3.5,136]};
@@ -1797,8 +1797,11 @@ function renderFilters(){
  pn.classList.toggle("hide",DEMO||(!miss&&!waiting)||S.view==="input"||S.view==="plan"||S.view==="users"||S.view==="achv");
  pn.innerHTML=(miss?`<b>${miss} dari ${LPS.length} LP belum memiliki Plan ${S.year}.</b> Capaian LP tersebut memakai angka plan dari laporan lama (jika ada) atau belum bisa dihitung. <button class="btn-s" onclick="switchView('plan')">Buka menu Plan</button>`:"")+(waiting?`${miss?"<br>":""}<b>${waiting} LP sudah punya Plan ${S.year} tetapi belum ada laporan Actual final.</b> Capaian baru dihitung setelah laporan bulanannya masuk. <button class="btn-s" onclick="S.pa='plan';renderAll()">Lihat Plan saja</button>`:"");
 }
+/* HO (area "HO", atau Jakarta bila areanya belum diatur) selalu di urutan pertama di Plan, Actual, Achievement, dan tabel bulanan. Sisanya mengikuti urutan ID LP. */
+const isHOlp=l=>l.area==="HO"||(!l.area&&l.name==="Jakarta");
+function sortLPS(){LPS.sort((a,b)=>(isHOlp(b)-isHOlp(a))||String(a.id).localeCompare(String(b.id),undefined,{numeric:true}))}
 function renderAll(){
- if(!SESSION)return;if(S.view==="dashboard"){S.region="all";S.coord="all";S.batch="all"}rebuildBX();renderFilters();
+ if(!SESSION)return;sortLPS();if(S.view==="dashboard"){S.region="all";S.coord="all";S.batch="all"}rebuildBX();renderFilters();
  if(S.view==="dashboard")renderDashboard();
  else if(S.view==="summary")$("view-summary").innerHTML=viewSummary();
  else if(S.view==="asset"){$("view-asset").innerHTML=viewAsset();renderAssetBody()}
@@ -2028,9 +2031,9 @@ function achvCard(x){
 }
 function achvSel(){const m=actMonth();return achvMetrics(m).filter(x=>areaOk(x.lp,AQ.a))}
 function renderAchvGrid(){
- const el=$("achGrid");if(!el)return;const q=(AQ.q||"").trim().toLowerCase(),ord=[...AREAS,""];
+ const el=$("achGrid");if(!el)return;const q=(AQ.q||"").trim().toLowerCase(),ord=AREA_ORD;
  const rows=achvSel().filter(x=>!q||(x.lp.name+" "+x.lp.region).toLowerCase().includes(q))
-  .sort((a,b)=>ord.indexOf(a.lp.area||"")-ord.indexOf(b.lp.area||"")||a.lp.name.localeCompare(b.lp.name));
+  .sort((a,b)=>(isHOlp(b.lp)-isHOlp(a.lp))||ord.indexOf(a.lp.area||"")-ord.indexOf(b.lp.area||"")||a.lp.name.localeCompare(b.lp.name));
  const tb=$("achTbl");if(tb)tb.innerHTML=isMonthMode()?monthTable("achv",LPS.filter(l=>(!q||(l.name+" "+l.region).toLowerCase().includes(q))&&areaOk(l,AQ.a))):"";
  el.innerHTML=rows.length?rows.map(achvCard).join(""):`<div class="ast-empty"><b>Tidak ada LP yang cocok</b>Ubah kata kunci atau area.</div>`;
 }
@@ -2061,9 +2064,9 @@ function viewAchv(){
    Sel: teks/angka biasa, {m:Rupiah penuh}, {s:Rupiah ringkas di PDF}, {p:persen|null}, {n:angka}. */
 const xM=v=>({m:v||0}),xS=v=>({s:v||0}),xP=v=>({p:v==null?null:v}),xN=v=>({n:v||0});
 function achvReport(){
- const m=actMonth(),mm=isMonthMode(),q=(AQ.q||"").trim().toLowerCase(),ord=[...AREAS,""];
+ const m=actMonth(),mm=isMonthMode(),q=(AQ.q||"").trim().toLowerCase(),ord=AREA_ORD;
  const ms=achvMetrics(m).filter(x=>areaOk(x.lp,AQ.a)&&(!q||(x.lp.name+" "+x.lp.region).toLowerCase().includes(q)))
-  .sort((a,b)=>ord.indexOf(a.lp.area||"")-ord.indexOf(b.lp.area||"")||a.lp.name.localeCompare(b.lp.name));
+  .sort((a,b)=>(isHOlp(b.lp)-isHOlp(a.lp))||ord.indexOf(a.lp.area||"")-ord.indexOf(b.lp.area||"")||a.lp.name.localeCompare(b.lp.name));
  const T=agg(ms),sP=sum(ms,x=>x.secPlan||0),ar=l=>l.area?areaLbl(l.area):"—",dm=r=>r?MONTHS[r.month-1]:"—";
  const periode=mm?MONTHS[m-1]+" "+S.year+" (per bulan)":"YTD s.d. "+MONTHS[m-1]+" "+S.year;
  const areaTxt=AQ.a==="all"?"Semua area":AQ.a==="none"?"Belum diatur":areaLbl(AQ.a);
